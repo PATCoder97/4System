@@ -129,7 +129,7 @@ namespace Winform4System.DataAccess.Repositories
         }
 
         public UserAccountRecord ProvisionDomainAccount(string userId, string displayName, string departmentCode,
-            string departmentName, string jobTitleName)
+            string departmentName)
         {
             for (int attempt = 0; ; attempt++)
             {
@@ -151,7 +151,7 @@ namespace Winform4System.DataAccess.Repositories
                             if (employee == null)
                             {
                                 employee = CreateDomainEmployee(context, userId, displayName, departmentCode,
-                                    departmentName, jobTitleName, utcNow);
+                                    departmentName, utcNow);
                             }
 
                             if (account == null)
@@ -186,7 +186,7 @@ namespace Winform4System.DataAccess.Repositories
         }
 
         private static EmployeeProfile CreateDomainEmployee(Winform4SystemDbContext context, string userId,
-            string displayName, string departmentCode, string departmentName, string jobTitleName, DateTime utcNow)
+            string displayName, string departmentCode, string departmentName, DateTime utcNow)
         {
             if (string.IsNullOrWhiteSpace(displayName))
                 return null;
@@ -212,15 +212,14 @@ namespace Winform4System.DataAccess.Repositories
             else if (!department.IsActive)
                 return null;
 
-            JobTitle jobTitle = FindOrCreateDomainJobTitle(context, jobTitleName, utcNow);
-            context.SaveChanges();
+            if (department.DepartmentId == 0)
+                context.SaveChanges();
             var employee = new EmployeeProfile
             {
                 EmployeeCode = userId,
                 DisplayNameTW = isChineseName ? displayName : null,
                 DisplayNameVN = isChineseName ? string.Empty : displayName,
                 DepartmentId = department.DepartmentId,
-                JobTitleId = jobTitle?.JobTitleId,
                 EmploymentStatus = 1,
                 UpdatedAt = utcNow
             };
@@ -306,7 +305,25 @@ namespace Winform4System.DataAccess.Repositories
             }
         }
 
-        public bool RecordSuccessfulLogin(string userId)
+        public bool RecordSuccessfulLogin(string userId, string actualJobTitleName)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    return SaveSuccessfulLogin(userId, actualJobTitleName);
+                }
+                catch (Exception ex) when (attempt < 3 && (ex is DbUpdateConcurrencyException
+                    || (ex.GetBaseException() is PostgresException postgres
+                        && (postgres.SqlState == PostgresErrorCodes.UniqueViolation
+                            || postgres.SqlState == PostgresErrorCodes.SerializationFailure))))
+                {
+                    // Another login or an administrator may have updated the profile or job title.
+                }
+            }
+        }
+
+        private bool SaveSuccessfulLogin(string userId, string actualJobTitleName)
         {
             using (var context = CreateContext())
             using (var transaction = context.Database.BeginTransaction(IsolationLevel.Serializable))
@@ -320,6 +337,7 @@ namespace Winform4System.DataAccess.Repositories
                     return false;
                 }
 
+                SyncActualJobTitle(context, account, actualJobTitleName, utcNow);
                 bool wasAutomaticallyUnlocked = account.LockoutEndUtc.HasValue;
                 account.FailedLoginCount = 0;
                 account.LockoutEndUtc = null;
@@ -342,6 +360,32 @@ namespace Winform4System.DataAccess.Repositories
                 transaction.Commit();
                 return true;
             }
+        }
+
+        private static void SyncActualJobTitle(Winform4SystemDbContext context, UserAccount account, string title, DateTime utcNow)
+        {
+            if (!account.EmployeeProfileId.HasValue || string.IsNullOrWhiteSpace(title))
+                return;
+
+            var employee = context.EmployeeProfiles.Find(account.EmployeeProfileId.Value);
+            if (employee == null)
+                return;
+
+            var jobTitle = FindOrCreateDomainJobTitle(context, title.Trim(), utcNow);
+            if (jobTitle == null || !jobTitle.IsActive)
+                return;
+            if (jobTitle.JobTitleId == 0)
+                context.SaveChanges();
+            if (employee.ActualJobTitleId == jobTitle.JobTitleId)
+                return;
+
+            employee.ActualJobTitleId = jobTitle.JobTitleId;
+            employee.UpdatedAt = utcNow;
+            AuditLog audit = CreateAuditLog(account.UserId, account.UserId, "AUTH.EMPLOYEE.ACTUAL_JOB_TITLE.SYNC",
+                "已依網域資料更新實際職務。");
+            audit.EntityName = "hr_EmployeeProfile";
+            audit.EntityId = account.UserId;
+            context.AuditLogs.Add(audit);
         }
 
         private Winform4SystemDbContext CreateContext()

@@ -14,6 +14,8 @@ Chạy `005_spare_part_navigation.sql` để đăng ký 8 chức năng con và n
 
 Chạy `006_manual_function_configuration.sql` để thêm `IconKey` và đưa các mục quản trị hệ thống về các nhóm bên trong module 系統管理. Sau migration, cả 機邊庫 và 系統管理 đọc menu từ DB. Không chạy lại các seed SQL Server cũ.
 
+Chạy `007_employee_actual_job_title.sql` trên database đã khởi tạo trước khi chạy bản ứng dụng có hai chức vụ. Dữ liệu chức vụ hiện có dùng cho 編制職務. Ứng dụng đồng bộ 實際職務 từ LDAP `title` khi đăng nhập domain thành công và giữ giá trị đã lưu nếu LDAP thiếu thông tin hoặc đăng nhập ngoại tuyến.
+
 ## Thêm chức năng thủ công
 
 Trong 功能卡管理, tài khoản có `SYSTEM.FUNCTION.ADMIN` dùng nút **新增功能**. Chọn nhóm cha, nhập mã kỹ thuật duy nhất và tên zh-Hant, chọn màn hình đích hoặc để trống để tạo nhóm. Mã được chuẩn hóa chữ hoa và không thay đổi sau khi tạo.

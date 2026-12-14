@@ -63,6 +63,7 @@ CREATE TABLE public."hr_EmployeeProfile" (
     "DisplayNameVN" varchar(200) NOT NULL,
     "DepartmentId" int4 DEFAULT 0 NOT NULL,
     "JobTitleId" int4,
+    "ActualJobTitleId" int4,
     "WorkEmail" varchar(200),
     "WorkPhone" varchar(30),
     "HireDate" timestamp,
@@ -431,6 +432,9 @@ CREATE INDEX ON public."hr_EmployeeProfile" ("DepartmentId");
 ALTER TABLE public."hr_EmployeeProfile" ADD FOREIGN KEY ("JobTitleId") REFERENCES public."dm_JobTitle" ("JobTitleId");
 
 CREATE INDEX ON public."hr_EmployeeProfile" ("JobTitleId");
+ALTER TABLE public."hr_EmployeeProfile" ADD CONSTRAINT "fk_employee_actual_job_title"
+    FOREIGN KEY ("ActualJobTitleId") REFERENCES public."dm_JobTitle" ("JobTitleId");
+CREATE INDEX "ix_employee_actual_job_title" ON public."hr_EmployeeProfile" ("ActualJobTitleId");
 
 ALTER TABLE public."auth_UserAccount" ADD FOREIGN KEY ("EmployeeProfileId") REFERENCES public."hr_EmployeeProfile" ("EmployeeProfileId");
 

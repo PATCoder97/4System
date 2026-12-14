@@ -18,6 +18,9 @@ namespace Winform4System.Forms.SystemManagement
             InitializeComponent();
             cbbDepartment.Properties.DataSource = departments.ToList(); cbbDepartment.Properties.DisplayMember = "DisplayName"; cbbDepartment.Properties.ValueMember = "DepartmentId";
             cbbJobTitle.Properties.DataSource = jobTitles.ToList(); cbbJobTitle.Properties.DisplayMember = "DisplayName"; cbbJobTitle.Properties.ValueMember = "JobTitleId";
+            cbbActualJobTitle.Properties.DataSource = cbbJobTitle.Properties.DataSource;
+            cbbActualJobTitle.Properties.DisplayMember = "DisplayName";
+            cbbActualJobTitle.Properties.ValueMember = "JobTitleId";
             cbbEmploymentStatus.Properties.Items.AddRange(new object[] { "停職", "在職", "留職停薪", "離職" });
             LoadValues();
         }
@@ -26,6 +29,7 @@ namespace Winform4System.Forms.SystemManagement
         {
             if (_source == null) { cbbEmploymentStatus.SelectedIndex = 1; chkAccountActive.Checked = true; Text = "新增人員"; return; }
             txbUserId.Text = _source.UserId; txbUserId.ReadOnly = true; txbDisplayNameTW.Text = _source.DisplayNameTW; txbDisplayNameVN.Text = _source.DisplayNameVN; cbbDepartment.EditValue = _source.DepartmentId; cbbJobTitle.EditValue = _source.JobTitleId; txbEmail.Text = _source.WorkEmail; txbPhone.Text = _source.WorkPhone; dateHire.EditValue = _source.HireDate; cbbEmploymentStatus.SelectedIndex = _source.EmploymentStatus; chkAccountActive.Checked = _source.IsAccountActive; Text = "編輯人員";
+            cbbActualJobTitle.EditValue = _source.ActualJobTitleId;
             if (!_source.EmployeeProfileId.HasValue)
             {
                 cbbDepartment.EditValue = null;
@@ -41,6 +45,7 @@ namespace Winform4System.Forms.SystemManagement
             try
             {
                 Value = new EmployeeEditModel { EmployeeProfileId = _source?.EmployeeProfileId, UserId = txbUserId.Text, DisplayNameTW = txbDisplayNameTW.Text, DisplayNameVN = txbDisplayNameVN.Text, DepartmentId = cbbDepartment.EditValue == null ? 0 : Convert.ToInt32(cbbDepartment.EditValue), JobTitleId = cbbJobTitle.EditValue == null ? (int?)null : Convert.ToInt32(cbbJobTitle.EditValue), WorkEmail = txbEmail.Text, WorkPhone = txbPhone.Text, HireDate = dateHire.EditValue as DateTime?, EmploymentStatus = (byte)Math.Max(0, cbbEmploymentStatus.SelectedIndex), IsAccountActive = chkAccountActive.Checked, EmployeeRowVersion = _source?.EmployeeRowVersion, AccountRowVersion = _source?.AccountRowVersion };
+                Value.ActualJobTitleId = cbbActualJobTitle.EditValue == null ? (int?)null : Convert.ToInt32(cbbActualJobTitle.EditValue);
                 if (string.IsNullOrWhiteSpace(Value.UserId) || Value.DepartmentId <= 0
                     || (string.IsNullOrWhiteSpace(Value.DisplayNameVN) && string.IsNullOrWhiteSpace(Value.DisplayNameTW)))
                     throw new InvalidOperationException("請填寫人員編號、部門及至少一種姓名。");

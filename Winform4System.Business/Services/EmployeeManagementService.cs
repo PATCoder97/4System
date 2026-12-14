@@ -30,6 +30,9 @@ namespace Winform4System.Business.Services
                         join department in context.Departments.AsNoTracking() on employee.DepartmentId equals department.DepartmentId
                         join jobTitle in context.JobTitles.AsNoTracking() on employee.JobTitleId equals (int?)jobTitle.JobTitleId into jobTitles
                         from jobTitle in jobTitles.DefaultIfEmpty()
+                        join actualJobTitle in context.JobTitles.AsNoTracking()
+                            on employee.ActualJobTitleId equals (int?)actualJobTitle.JobTitleId into actualJobTitles
+                        from actualJobTitle in actualJobTitles.DefaultIfEmpty()
                         join account in context.UserAccounts.AsNoTracking() on employee.EmployeeProfileId equals account.EmployeeProfileId into accounts
                         from account in accounts.DefaultIfEmpty()
                         orderby employee.EmployeeCode
@@ -43,6 +46,8 @@ namespace Winform4System.Business.Services
                             DepartmentName = department.DepartmentName,
                             JobTitleId = employee.JobTitleId,
                             JobTitleName = jobTitle == null ? null : jobTitle.JobTitleName,
+                            ActualJobTitleId = employee.ActualJobTitleId,
+                            ActualJobTitleName = actualJobTitle == null ? null : actualJobTitle.JobTitleName,
                             WorkEmail = employee.WorkEmail,
                             WorkPhone = employee.WorkPhone,
                             HireDate = employee.HireDate,
@@ -86,12 +91,13 @@ namespace Winform4System.Business.Services
             }
         }
 
-        public IReadOnlyList<JobTitleOption> GetJobTitles()
+        public IReadOnlyList<JobTitleOption> GetJobTitles(int? formalJobTitleId = null, int? actualJobTitleId = null)
         {
             CurrentAuthorization.Demand("SYSTEM.USER.VIEW");
             using (var context = new Winform4SystemDbContext(_connectionString))
             {
-                return context.JobTitles.AsNoTracking().Where(x => x.IsActive)
+                return context.JobTitles.AsNoTracking()
+                    .Where(x => x.IsActive || x.JobTitleId == formalJobTitleId || x.JobTitleId == actualJobTitleId)
                     .OrderBy(x => x.SortOrder).ThenBy(x => x.JobTitleCode)
                     .Select(x => new JobTitleOption { JobTitleId = x.JobTitleId, DisplayName = x.JobTitleCode + " - " + x.JobTitleName })
                     .ToList();
@@ -136,6 +142,7 @@ namespace Winform4System.Business.Services
                 employee.DisplayNameVN = model.DisplayNameVN?.Trim() ?? string.Empty;
                 employee.DepartmentId = model.DepartmentId;
                 employee.JobTitleId = model.JobTitleId;
+                employee.ActualJobTitleId = model.ActualJobTitleId;
                 employee.WorkEmail = Normalize(model.WorkEmail);
                 employee.WorkPhone = Normalize(model.WorkPhone);
                 employee.HireDate = model.HireDate;
@@ -344,6 +351,7 @@ namespace Winform4System.Business.Services
                 { "displayNameVN", employee.DisplayNameVN },
                 { "departmentId", employee.DepartmentId.ToString() },
                 { "jobTitleId", employee.JobTitleId?.ToString() },
+                { "actualJobTitleId", employee.ActualJobTitleId?.ToString() },
                 { "employmentStatus", employee.EmploymentStatus.ToString() },
                 { "accountActive", account == null ? null : account.IsActive.ToString() }
             };
@@ -360,6 +368,8 @@ namespace Winform4System.Business.Services
         public string DepartmentName { get; set; }
         public int? JobTitleId { get; set; }
         public string JobTitleName { get; set; }
+        public int? ActualJobTitleId { get; set; }
+        public string ActualJobTitleName { get; set; }
         public string WorkEmail { get; set; }
         public string WorkPhone { get; set; }
         public DateTime? HireDate { get; set; }
@@ -406,6 +416,7 @@ namespace Winform4System.Business.Services
         public string DisplayNameVN { get; set; }
         public int DepartmentId { get; set; }
         public int? JobTitleId { get; set; }
+        public int? ActualJobTitleId { get; set; }
         public string WorkEmail { get; set; }
         public string WorkPhone { get; set; }
         public DateTime? HireDate { get; set; }

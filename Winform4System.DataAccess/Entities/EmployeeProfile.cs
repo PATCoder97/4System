@@ -21,6 +21,7 @@ namespace Winform4System.DataAccess.Entities
 
         public int DepartmentId { get; set; }
         public int? JobTitleId { get; set; }
+        public int? ActualJobTitleId { get; set; }
 
         [StringLength(200)]
         public string WorkEmail { get; set; }

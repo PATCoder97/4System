@@ -38,12 +38,13 @@ namespace Winform4System.Business.Services
                 return AuthenticationResult.Failure(AuthenticationFailureReason.LockedOut);
 
             bool needsProfile = isEmployeeCode && (account == null || (account.IsActive && !account.HasEmployeeProfile));
+            bool readEmployeeDetails = isEmployeeCode && (account == null || account.IsActive);
             DomainCredentialValidationResult domainResult = _domainCredentialValidator.Validate(
-                normalizedUserId, password, needsProfile, out DomainEmployeeDetails employeeDetails);
+                normalizedUserId, password, readEmployeeDetails, out DomainEmployeeDetails employeeDetails);
             bool validatedByDomain = domainResult == DomainCredentialValidationResult.Valid;
             if (needsProfile && validatedByDomain && (account == null || employeeDetails != null))
                 account = _repository.ProvisionDomainAccount(normalizedUserId, employeeDetails?.DisplayName,
-                    employeeDetails?.DepartmentCode, employeeDetails?.DepartmentName, employeeDetails?.JobTitleName);
+                    employeeDetails?.DepartmentCode, employeeDetails?.DepartmentName);
             bool validatedByCache = domainResult == DomainCredentialValidationResult.Unavailable
                 && account != null
                 && account.IsActive
@@ -71,7 +72,7 @@ namespace Winform4System.Business.Services
             if (validatedByDomain)
                 _repository.UpdateDomainCredentialCache(account.UserId, _passwordHasher.Hash(password));
 
-            if (!_repository.RecordSuccessfulLogin(account.UserId))
+            if (!_repository.RecordSuccessfulLogin(account.UserId, validatedByDomain ? employeeDetails?.JobTitleName : null))
                 return AuthenticationResult.Failure(AuthenticationFailureReason.LockedOut);
 
             return AuthenticationResult.Success(new UserSession

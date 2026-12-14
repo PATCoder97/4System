@@ -86,7 +86,7 @@ namespace Winform4System.Forms.SystemManagement
 
         private void OpenEditor(EmployeeListItem item)
         {
-            using (var form = new EmployeeEditForm(item, _service.GetDepartments(), _service.GetJobTitles()))
+            using (var form = new EmployeeEditForm(item, _service.GetDepartments(), _service.GetJobTitles(item?.JobTitleId, item?.ActualJobTitleId)))
             {
                 if (form.ShowDialog(FindForm()) != DialogResult.OK) return;
                 try { _service.Save(form.Value); LoadData(form.Value.UserId); }

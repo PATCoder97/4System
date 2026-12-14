@@ -32,7 +32,9 @@ namespace Winform4System.Business.Services
                         JobTitleName = x.JobTitleName,
                         SortOrder = x.SortOrder,
                         IsActive = x.IsActive,
-                        EmployeeCount = context.EmployeeProfiles.Count(employee => employee.JobTitleId == x.JobTitleId && employee.EmploymentStatus != 0 && employee.EmploymentStatus != 3),
+                        EmployeeCount = context.EmployeeProfiles.Count(employee =>
+                            (employee.JobTitleId == x.JobTitleId || employee.ActualJobTitleId == x.JobTitleId)
+                            && employee.EmploymentStatus != 0 && employee.EmploymentStatus != 3),
                         RowVersion = x.RowVersion
                     }).ToList();
             }
@@ -98,7 +100,8 @@ namespace Winform4System.Business.Services
 
         private static void EnsureCanDeactivate(Winform4SystemDbContext context, int jobTitleId)
         {
-            if (context.EmployeeProfiles.Any(x => x.JobTitleId == jobTitleId && x.EmploymentStatus != 0 && x.EmploymentStatus != 3))
+            if (context.EmployeeProfiles.Any(x => (x.JobTitleId == jobTitleId || x.ActualJobTitleId == jobTitleId)
+                && x.EmploymentStatus != 0 && x.EmploymentStatus != 3))
                 throw new InvalidOperationException("此職稱仍有在職或留職停薪人員，請先調整人員職稱後再停用。");
         }
 
