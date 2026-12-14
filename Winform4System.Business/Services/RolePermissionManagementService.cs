@@ -57,8 +57,10 @@ namespace Winform4System.Business.Services
                     ? new HashSet<int>(context.RolePermissions.AsNoTracking().Where(x => x.RoleId == roleId.Value && x.IsActive).Select(x => x.PermissionId))
                     : new HashSet<int>();
                 var functions = context.ApplicationFunctions.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.SortOrder).ThenBy(x => x.DisplayName).ToList();
+                var functionIds = new HashSet<int>(functions.Select(x => x.FunctionId));
                 var permissions = context.Permissions.AsNoTracking().Where(x => x.IsActive).ToList();
-                var matrix = functions.Select(function => CreateMatrixRow(function, permissions.Where(x => x.FunctionId == function.FunctionId), selectedIds)).ToList();
+                var matrix = functions.Select(function => CreateMatrixRow(function, functionIds,
+                    permissions.Where(x => x.FunctionId == function.FunctionId), selectedIds)).ToList();
 
                 var groups = roleId.HasValue
                     ? (from mapping in context.GroupRoles.AsNoTracking()
@@ -149,9 +151,16 @@ namespace Winform4System.Business.Services
             }
         }
 
-        private static PermissionMatrixRow CreateMatrixRow(ApplicationFunction function, IEnumerable<Permission> permissions, HashSet<int> selectedIds)
+        private static PermissionMatrixRow CreateMatrixRow(ApplicationFunction function, HashSet<int> functionIds, IEnumerable<Permission> permissions, HashSet<int> selectedIds)
         {
-            var row = new PermissionMatrixRow { FunctionId = function.FunctionId, FunctionCode = function.FunctionCode, FunctionName = function.DisplayName };
+            var row = new PermissionMatrixRow
+            {
+                FunctionId = function.FunctionId,
+                ParentFunctionId = function.ParentFunctionId.HasValue && functionIds.Contains(function.ParentFunctionId.Value)
+                    ? function.ParentFunctionId : null,
+                FunctionCode = function.FunctionCode,
+                FunctionName = function.DisplayName
+            };
             foreach (var permission in permissions.Where(x => Actions.Contains(x.ActionCode))) row.Set(permission.ActionCode, permission.PermissionId, selectedIds.Contains(permission.PermissionId));
             return row;
         }
@@ -176,6 +185,7 @@ namespace Winform4System.Business.Services
     public sealed class PermissionMatrixRow
     {
         public int FunctionId { get; set; } public string FunctionCode { get; set; } public string FunctionName { get; set; }
+        public int? ParentFunctionId { get; set; }
         public int? AccessId { get; set; } public bool? Access { get; set; }
         public int? ViewId { get; set; } public bool? View { get; set; }
         public int? CreateId { get; set; } public bool? Create { get; set; }
