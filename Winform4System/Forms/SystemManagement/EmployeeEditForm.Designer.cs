@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using Winform4System.Helpers;
+using LayoutPadding = DevExpress.XtraLayout.Utils.Padding;
 
 namespace Winform4System.Forms.SystemManagement
 {
@@ -19,7 +20,8 @@ namespace Winform4System.Forms.SystemManagement
         private BarButtonItem btnSave, btnCancel;
         private BarDockControl barDockControlTop, barDockControlBottom, barDockControlLeft, barDockControlRight;
         private LayoutControl layoutControl;
-        private LayoutControlGroup Root, generalGroup, personalGroup, educationGroup, deviceGroup;
+        private LayoutControlGroup Root, generalGroup, personalGroup;
+        private LayoutControlGroup identitySection, employmentSection, personalSection, educationSection, deviceSection;
         private TabbedControlGroup profileTabs;
         private TextEdit txbUserId, txbDisplayNameTW, txbDisplayNameVN, txbEmail, txbPhone, txbCitizenId, txbNationality, txbPersonalPhone, txbFamilyPhone, txbHomeAddress, txbSchoolName, txbComputerName, txbIpAddress;
         private LookUpEdit cbbDepartment, cbbJobTitle, cbbActualJobTitle, cbbEducationLevel;
@@ -53,8 +55,11 @@ namespace Winform4System.Forms.SystemManagement
             profileTabs = new TabbedControlGroup();
             generalGroup = new LayoutControlGroup();
             personalGroup = new LayoutControlGroup();
-            educationGroup = new LayoutControlGroup();
-            deviceGroup = new LayoutControlGroup();
+            identitySection = new LayoutControlGroup();
+            employmentSection = new LayoutControlGroup();
+            personalSection = new LayoutControlGroup();
+            educationSection = new LayoutControlGroup();
+            deviceSection = new LayoutControlGroup();
             txbUserId = new TextEdit();
             layoutUserId = new LayoutControlItem();
             cbbDepartment = new LookUpEdit();
@@ -162,44 +167,55 @@ namespace Winform4System.Forms.SystemManagement
             layoutControl.Root = Root;
             Root.EnableIndentsWithoutBorders = DefaultBoolean.True;
             Root.GroupBordersVisible = false;
+            Root.Padding = new LayoutPadding(6, 6, 6, 6);
             Root.Add(profileTabs);
             profileTabs.AppearanceTabPage.Header.Font = new Font("Microsoft JhengHei UI", 14.25F);
             profileTabs.AppearanceTabPage.Header.Options.UseFont = true;
-            profileTabs.TabPages.AddRange(new[] { generalGroup, personalGroup, educationGroup, deviceGroup });
+            profileTabs.TabPages.AddRange(new[] { generalGroup, personalGroup });
             profileTabs.SelectedTabPage = generalGroup;
+            profileTabs.SelectedPageChanged += profileTabs_SelectedPageChanged;
 
-            ConfigurePage(generalGroup, "基本資料", 2, 7);
-            AddField(generalGroup, layoutUserId, txbUserId, "人員編號<color=red>*</color>", 0, 0);
-            AddField(generalGroup, layoutDepartment, cbbDepartment, "部門<color=red>*</color>", 1, 0);
-            AddField(generalGroup, layoutDisplayNameTW, txbDisplayNameTW, "中文姓名", 0, 1);
-            AddField(generalGroup, layoutDisplayNameVN, txbDisplayNameVN, "越文姓名", 1, 1);
-            AddField(generalGroup, layoutJobTitle, cbbJobTitle, "編制職務", 0, 2);
-            AddField(generalGroup, layoutActualJobTitle, cbbActualJobTitle, "實際職務", 1, 2);
-            AddField(generalGroup, layoutEmail, txbEmail, "公司電子郵件", 0, 3);
-            AddField(generalGroup, layoutPhone, txbPhone, "公司電話", 1, 3);
-            AddField(generalGroup, layoutHire, dateHire, "到職日期", 0, 4);
-            AddField(generalGroup, layoutJobEffective, dateJobEffective, "職務生效日期", 1, 4);
-            AddField(generalGroup, layoutPlannedResign, datePlannedResign, "預計離職日期", 0, 5);
-            AddField(generalGroup, layoutResign, dateResign, "離職日期", 1, 5);
-            AddField(generalGroup, layoutEmploymentStatus, cbbEmploymentStatus, "任職狀態", 0, 6);
-            AddField(generalGroup, layoutAccountActive, chkAccountActive, "", 1, 6);
+            generalGroup.Text = "工作資料";
+            generalGroup.Padding = new LayoutPadding(4, 4, 4, 4);
+            ConfigureTable(generalGroup, 1, 2, fillRemainingHeight: true);
+            ConfigureSection(generalGroup, identitySection, "基本與聯絡資料", 2, 3, 0, 0);
+            AddField(identitySection, layoutUserId, txbUserId, "人員編號<color=red>*</color>", 0, 0);
+            AddField(identitySection, layoutDepartment, cbbDepartment, "部門<color=red>*</color>", 1, 0);
+            AddField(identitySection, layoutDisplayNameTW, txbDisplayNameTW, "中文姓名", 0, 1);
+            AddField(identitySection, layoutDisplayNameVN, txbDisplayNameVN, "越文姓名", 1, 1);
+            AddField(identitySection, layoutEmail, txbEmail, "公司電子郵件", 0, 2);
+            AddField(identitySection, layoutPhone, txbPhone, "公司電話", 1, 2);
 
-            ConfigurePage(personalGroup, "個人資料", 2, 4);
-            AddField(personalGroup, layoutBirth, dateBirth, "出生日期", 0, 0);
-            AddField(personalGroup, layoutGender, cbbGender, "性別", 1, 0);
-            AddField(personalGroup, layoutCitizenId, txbCitizenId, "身份證號", 0, 1);
-            AddField(personalGroup, layoutNationality, txbNationality, "國籍", 1, 1);
-            AddField(personalGroup, layoutPersonalPhone, txbPersonalPhone, "個人電話", 0, 2);
-            AddField(personalGroup, layoutFamilyPhone, txbFamilyPhone, "家人電話", 1, 2);
-            AddField(personalGroup, layoutHomeAddress, txbHomeAddress, "居住地址", 0, 3, 2);
+            ConfigureSection(generalGroup, employmentSection, "職務與任職狀態", 2, 4, 0, 1);
+            AddField(employmentSection, layoutJobTitle, cbbJobTitle, "編制職務", 0, 0);
+            AddField(employmentSection, layoutActualJobTitle, cbbActualJobTitle, "實際職務", 1, 0);
+            AddField(employmentSection, layoutHire, dateHire, "到職日期", 0, 1);
+            AddField(employmentSection, layoutJobEffective, dateJobEffective, "職務生效日期", 1, 1);
+            AddField(employmentSection, layoutPlannedResign, datePlannedResign, "預計離職日期", 0, 2);
+            AddField(employmentSection, layoutResign, dateResign, "離職日期", 1, 2);
+            AddField(employmentSection, layoutEmploymentStatus, cbbEmploymentStatus, "任職狀態", 0, 3);
+            AddField(employmentSection, layoutAccountActive, chkAccountActive, "", 1, 3);
 
-            ConfigurePage(educationGroup, "學歷", 1, 2);
-            AddField(educationGroup, layoutEducationLevel, cbbEducationLevel, "認定學歷", 0, 0);
-            AddField(educationGroup, layoutSchoolName, txbSchoolName, "學校名稱", 0, 1);
+            personalGroup.Text = "個人與補充資料";
+            personalGroup.Padding = new LayoutPadding(4, 4, 4, 4);
+            ConfigureTable(personalGroup, 2, 2, fillRemainingHeight: true);
+            ConfigureSection(personalGroup, personalSection, "個人與聯絡資料", 2, 4, 0, 0);
+            personalSection.OptionsTableLayoutItem.ColumnSpan = 2;
+            AddField(personalSection, layoutBirth, dateBirth, "出生日期", 0, 0);
+            AddField(personalSection, layoutGender, cbbGender, "性別", 1, 0);
+            AddField(personalSection, layoutCitizenId, txbCitizenId, "身分證號", 0, 1);
+            AddField(personalSection, layoutNationality, txbNationality, "國籍", 1, 1);
+            AddField(personalSection, layoutPersonalPhone, txbPersonalPhone, "個人電話", 0, 2);
+            AddField(personalSection, layoutFamilyPhone, txbFamilyPhone, "家人電話", 1, 2);
+            AddField(personalSection, layoutHomeAddress, txbHomeAddress, "居住地址", 0, 3, 2);
 
-            ConfigurePage(deviceGroup, "電腦資料", 1, 2);
-            AddField(deviceGroup, layoutComputerName, txbComputerName, "電腦名稱", 0, 0);
-            AddField(deviceGroup, layoutIpAddress, txbIpAddress, "IP 位址", 0, 1);
+            ConfigureSection(personalGroup, educationSection, "學歷", 1, 2, 0, 1);
+            AddField(educationSection, layoutEducationLevel, cbbEducationLevel, "認定學歷", 0, 0);
+            AddField(educationSection, layoutSchoolName, txbSchoolName, "學校名稱", 0, 1);
+
+            ConfigureSection(personalGroup, deviceSection, "電腦資料", 1, 2, 1, 1);
+            AddField(deviceSection, layoutComputerName, txbComputerName, "電腦名稱", 0, 0);
+            AddField(deviceSection, layoutIpAddress, txbIpAddress, "IP 位址", 0, 1);
 
             txbUserId.Properties.MaxLength = 10;
             txbDisplayNameTW.Properties.MaxLength = 100;
@@ -235,8 +251,8 @@ namespace Winform4System.Forms.SystemManagement
             Controls.Add(barDockControlTop);
             AutoScaleDimensions = new SizeF(7F, 14F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(850, 460);
-            MinimumSize = new Size(720, 425);
+            ClientSize = new Size(880, 486);
+            MinimumSize = new Size(810, 380);
             Font = new Font("Microsoft JhengHei UI", 12F);
             StartPosition = FormStartPosition.CenterParent;
             Text = "人員資料";
@@ -249,19 +265,59 @@ namespace Winform4System.Forms.SystemManagement
             PerformLayout();
         }
 
-        private static void ConfigurePage(LayoutControlGroup page, string caption, int columns, int rows)
+        private void ConfigureSection(LayoutControlGroup page, LayoutControlGroup section, string caption,
+            int columns, int rows, int column, int row)
         {
-            page.Text = caption;
-            page.LayoutMode = LayoutMode.Table;
+            section.GroupBordersVisible = false;
+            section.EnableIndentsWithoutBorders = DefaultBoolean.True;
+            section.TextVisible = false;
+            section.OptionsTableLayoutItem.ColumnIndex = column;
+            section.OptionsTableLayoutItem.RowIndex = row;
+            section.Padding = new LayoutPadding(4, 4, 2, 2);
+            section.Spacing = new LayoutPadding(3, 3, 2, 2);
+            ConfigureTable(section, columns, rows + 1);
+            page.Add(section);
+
+            var separator = new SeparatorControl
+            {
+                LineOrientation = Orientation.Horizontal,
+                LineThickness = 1,
+                LineColor = SystemColors.ControlDark,
+                Padding = System.Windows.Forms.Padding.Empty,
+                TabStop = false
+            };
+            layoutControl.Controls.Add(separator);
+
+            var heading = new LayoutControlItem
+            {
+                Control = separator,
+                Text = caption,
+                TextAlignMode = TextAlignModeItem.AutoSize,
+                TextToControlDistance = 10,
+                Padding = new LayoutPadding(4, 4, 3, 3)
+            };
+            heading.AppearanceItemCaption.Font = new Font("Microsoft JhengHei UI", 12F, FontStyle.Bold);
+            heading.AppearanceItemCaption.Options.UseFont = true;
+            heading.OptionsTableLayoutItem.ColumnSpan = columns;
+            section.Add(heading);
+        }
+
+        private static void ConfigureTable(LayoutControlGroup group, int columns, int rows, bool fillRemainingHeight = false)
+        {
+            group.LayoutMode = LayoutMode.Table;
+            var table = group.OptionsTableLayoutGroup;
+            table.ColumnDefinitions.Clear();
+            table.RowDefinitions.Clear();
             for (int column = 0; column < columns; column++)
-                page.OptionsTableLayoutGroup.ColumnDefinitions.Add(new ColumnDefinition
+                table.ColumnDefinitions.Add(new ColumnDefinition
                 {
                     SizeType = SizeType.Percent,
                     Width = 100D / columns
                 });
             for (int row = 0; row < rows; row++)
-                page.OptionsTableLayoutGroup.RowDefinitions.Add(new RowDefinition { SizeType = SizeType.AutoSize });
-            page.OptionsTableLayoutGroup.RowDefinitions.Add(new RowDefinition { SizeType = SizeType.Percent, Height = 100 });
+                table.RowDefinitions.Add(new RowDefinition { SizeType = SizeType.AutoSize });
+            if (fillRemainingHeight)
+                table.RowDefinitions.Add(new RowDefinition { SizeType = SizeType.Percent, Height = 100 });
         }
 
         private void AddField(LayoutControlGroup page, LayoutControlItem item, BaseEdit editor,
@@ -292,9 +348,10 @@ namespace Winform4System.Forms.SystemManagement
             item.AppearanceItemCaption.ForeColor = Color.Black;
             item.AppearanceItemCaption.Options.UseFont = true;
             item.AppearanceItemCaption.Options.UseForeColor = true;
-            item.TextSize = new Size(116, 24);
+            item.TextSize = new Size(108, 24);
+            item.Padding = new LayoutPadding(4, 4, 1, 1);
             item.OptionsTableLayoutItem.ColumnIndex = column;
-            item.OptionsTableLayoutItem.RowIndex = row;
+            item.OptionsTableLayoutItem.RowIndex = row + 1;
             item.OptionsTableLayoutItem.ColumnSpan = columnSpan;
             page.Add(item);
         }

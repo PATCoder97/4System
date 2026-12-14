@@ -1,6 +1,7 @@
 using DevExpress.XtraEditors;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Winform4System.Business.Services;
@@ -32,6 +33,34 @@ namespace Winform4System.Forms.SystemManagement
             editor.Properties.DataSource = values.ToList();
             editor.Properties.DisplayMember = displayMember;
             editor.Properties.ValueMember = valueMember;
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            FitHeightToSelectedTab();
+        }
+
+        private void profileTabs_SelectedPageChanged(object sender, EventArgs e)
+        {
+            if (Visible && IsHandleCreated)
+                BeginInvoke((Action)FitHeightToSelectedTab);
+        }
+
+        private void FitHeightToSelectedTab()
+        {
+            if (IsDisposed || !Visible || WindowState != FormWindowState.Normal) return;
+
+            int contentBottom = profileTabs.SelectedTabPage == generalGroup
+                ? Math.Max(cbbEmploymentStatus.Bottom, chkAccountActive.Bottom)
+                : Math.Max(txbSchoolName.Bottom, txbIpAddress.Bottom);
+            int bottomMargin = (int)Math.Round(22 * DeviceDpi / 96f);
+            int requiredHeight = Height + contentBottom + bottomMargin - layoutControl.ClientSize.Height;
+            MinimumSize = new Size(MinimumSize.Width, requiredHeight);
+            Height = requiredHeight;
+            Winform4System.Helpers.DialogLayoutHelper.FitToWorkingArea(this);
+            layoutControl.AutoScroll = Height < requiredHeight;
+            Top = Math.Min(Top, Screen.FromControl(this).WorkingArea.Bottom - Height);
         }
 
         private void LoadValues(EmployeeDetailsModel details)
