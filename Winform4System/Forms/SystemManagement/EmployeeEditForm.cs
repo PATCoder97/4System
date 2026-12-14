@@ -12,24 +12,67 @@ namespace Winform4System.Forms.SystemManagement
         private readonly EmployeeListItem _source;
         public EmployeeEditModel Value { get; private set; }
 
-        public EmployeeEditForm(EmployeeListItem source, IEnumerable<DepartmentOption> departments, IEnumerable<JobTitleOption> jobTitles)
+        public EmployeeEditForm(EmployeeListItem source, EmployeeDetailsModel details,
+            IEnumerable<DepartmentOption> departments, IEnumerable<JobTitleOption> jobTitles,
+            IEnumerable<EducationLevelOption> educationLevels)
         {
             _source = source;
             InitializeComponent();
-            cbbDepartment.Properties.DataSource = departments.ToList(); cbbDepartment.Properties.DisplayMember = "DisplayName"; cbbDepartment.Properties.ValueMember = "DepartmentId";
-            cbbJobTitle.Properties.DataSource = jobTitles.ToList(); cbbJobTitle.Properties.DisplayMember = "DisplayName"; cbbJobTitle.Properties.ValueMember = "JobTitleId";
-            cbbActualJobTitle.Properties.DataSource = cbbJobTitle.Properties.DataSource;
-            cbbActualJobTitle.Properties.DisplayMember = "DisplayName";
-            cbbActualJobTitle.Properties.ValueMember = "JobTitleId";
-            cbbEmploymentStatus.Properties.Items.AddRange(new object[] { "停職", "在職", "留職停薪", "離職" });
-            LoadValues();
+            Load += (sender, args) => Winform4System.Helpers.DialogLayoutHelper.FitToWorkingArea(this);
+            BindLookup(cbbDepartment, departments, nameof(DepartmentOption.DisplayName), nameof(DepartmentOption.DepartmentId));
+            var availableJobTitles = jobTitles.ToList();
+            BindLookup(cbbJobTitle, availableJobTitles, nameof(JobTitleOption.DisplayName), nameof(JobTitleOption.JobTitleId));
+            BindLookup(cbbActualJobTitle, availableJobTitles, nameof(JobTitleOption.DisplayName), nameof(JobTitleOption.JobTitleId));
+            BindLookup(cbbEducationLevel, educationLevels, nameof(EducationLevelOption.Name), nameof(EducationLevelOption.Code));
+            LoadValues(details);
         }
 
-        private void LoadValues()
+        private static void BindLookup<T>(LookUpEdit editor, IEnumerable<T> values, string displayMember, string valueMember)
         {
-            if (_source == null) { cbbEmploymentStatus.SelectedIndex = 1; chkAccountActive.Checked = true; Text = "新增人員"; return; }
-            txbUserId.Text = _source.UserId; txbUserId.ReadOnly = true; txbDisplayNameTW.Text = _source.DisplayNameTW; txbDisplayNameVN.Text = _source.DisplayNameVN; cbbDepartment.EditValue = _source.DepartmentId; cbbJobTitle.EditValue = _source.JobTitleId; txbEmail.Text = _source.WorkEmail; txbPhone.Text = _source.WorkPhone; dateHire.EditValue = _source.HireDate; cbbEmploymentStatus.SelectedIndex = _source.EmploymentStatus; chkAccountActive.Checked = _source.IsAccountActive; Text = "編輯人員";
+            editor.Properties.DataSource = values.ToList();
+            editor.Properties.DisplayMember = displayMember;
+            editor.Properties.ValueMember = valueMember;
+        }
+
+        private void LoadValues(EmployeeDetailsModel details)
+        {
+            dateBirth.EditValue = details.BirthDate;
+            cbbGender.SelectedIndex = details.Gender == "M" ? 1 : details.Gender == "F" ? 2 : 0;
+            txbCitizenId.Text = details.CitizenId;
+            txbNationality.Text = details.Nationality;
+            txbHomeAddress.Text = details.HomeAddress;
+            txbPersonalPhone.Text = details.PersonalPhone;
+            txbFamilyPhone.Text = details.FamilyPhone;
+            cbbEducationLevel.EditValue = details.EducationLevelCode;
+            txbSchoolName.Text = details.SchoolName;
+            dateJobEffective.EditValue = details.JobEffectiveDate;
+            datePlannedResign.EditValue = details.PlannedResignDate;
+            dateResign.EditValue = details.ResignDate;
+            txbComputerName.Text = details.ComputerName;
+            txbIpAddress.Text = details.IpAddress;
+
+            if (_source == null)
+            {
+                cbbEmploymentStatus.SelectedIndex = 1;
+                chkAccountActive.Checked = true;
+                Text = "新增人員";
+                return;
+            }
+
+            txbUserId.Text = _source.UserId;
+            txbUserId.ReadOnly = true;
+            txbDisplayNameTW.Text = _source.DisplayNameTW;
+            txbDisplayNameVN.Text = _source.DisplayNameVN;
+            cbbDepartment.EditValue = _source.DepartmentId;
+            cbbJobTitle.EditValue = _source.JobTitleId;
             cbbActualJobTitle.EditValue = _source.ActualJobTitleId;
+            txbEmail.Text = _source.WorkEmail;
+            txbPhone.Text = _source.WorkPhone;
+            dateHire.EditValue = _source.HireDate;
+            cbbEmploymentStatus.SelectedIndex = _source.EmploymentStatus;
+            chkAccountActive.Checked = _source.IsAccountActive;
+            Text = "編輯人員";
+
             if (!_source.EmployeeProfileId.HasValue)
             {
                 cbbDepartment.EditValue = null;
@@ -39,19 +82,57 @@ namespace Winform4System.Forms.SystemManagement
             }
         }
 
-        private void btnCancel_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e) { DialogResult = DialogResult.Cancel; Close(); }
+        private void btnCancel_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
+
         private void btnSave_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
         {
-            try
+            if (string.IsNullOrWhiteSpace(txbUserId.Text) || cbbDepartment.EditValue == null
+                || (string.IsNullOrWhiteSpace(txbDisplayNameVN.Text) && string.IsNullOrWhiteSpace(txbDisplayNameTW.Text)))
             {
-                Value = new EmployeeEditModel { EmployeeProfileId = _source?.EmployeeProfileId, UserId = txbUserId.Text, DisplayNameTW = txbDisplayNameTW.Text, DisplayNameVN = txbDisplayNameVN.Text, DepartmentId = cbbDepartment.EditValue == null ? 0 : Convert.ToInt32(cbbDepartment.EditValue), JobTitleId = cbbJobTitle.EditValue == null ? (int?)null : Convert.ToInt32(cbbJobTitle.EditValue), WorkEmail = txbEmail.Text, WorkPhone = txbPhone.Text, HireDate = dateHire.EditValue as DateTime?, EmploymentStatus = (byte)Math.Max(0, cbbEmploymentStatus.SelectedIndex), IsAccountActive = chkAccountActive.Checked, EmployeeRowVersion = _source?.EmployeeRowVersion, AccountRowVersion = _source?.AccountRowVersion };
-                Value.ActualJobTitleId = cbbActualJobTitle.EditValue == null ? (int?)null : Convert.ToInt32(cbbActualJobTitle.EditValue);
-                if (string.IsNullOrWhiteSpace(Value.UserId) || Value.DepartmentId <= 0
-                    || (string.IsNullOrWhiteSpace(Value.DisplayNameVN) && string.IsNullOrWhiteSpace(Value.DisplayNameTW)))
-                    throw new InvalidOperationException("請填寫人員編號、部門及至少一種姓名。");
-                DialogResult = DialogResult.OK; Close();
+                XtraMessageBox.Show("請填寫人員編號、部門及至少一種姓名。", "資料不完整", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
-            catch (Exception ex) { XtraMessageBox.Show(ex.Message, "資料不完整", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+
+            Value = new EmployeeEditModel
+            {
+                EmployeeProfileId = _source?.EmployeeProfileId,
+                UserId = txbUserId.Text,
+                DisplayNameTW = txbDisplayNameTW.Text,
+                DisplayNameVN = txbDisplayNameVN.Text,
+                DepartmentId = (int)cbbDepartment.EditValue,
+                JobTitleId = cbbJobTitle.EditValue as int?,
+                ActualJobTitleId = cbbActualJobTitle.EditValue as int?,
+                WorkEmail = txbEmail.Text,
+                WorkPhone = txbPhone.Text,
+                HireDate = dateHire.EditValue as DateTime?,
+                EmploymentStatus = (byte)Math.Max(0, cbbEmploymentStatus.SelectedIndex),
+                IsAccountActive = chkAccountActive.Checked,
+                EmployeeRowVersion = _source?.EmployeeRowVersion,
+                AccountRowVersion = _source?.AccountRowVersion,
+                Details = new EmployeeDetailsModel
+                {
+                    BirthDate = dateBirth.EditValue as DateTime?,
+                    Gender = cbbGender.SelectedIndex == 1 ? "M" : cbbGender.SelectedIndex == 2 ? "F" : null,
+                    CitizenId = txbCitizenId.Text,
+                    Nationality = txbNationality.Text,
+                    HomeAddress = txbHomeAddress.Text,
+                    PersonalPhone = txbPersonalPhone.Text,
+                    FamilyPhone = txbFamilyPhone.Text,
+                    EducationLevelCode = cbbEducationLevel.EditValue as string,
+                    SchoolName = txbSchoolName.Text,
+                    JobEffectiveDate = dateJobEffective.EditValue as DateTime?,
+                    PlannedResignDate = datePlannedResign.EditValue as DateTime?,
+                    ResignDate = dateResign.EditValue as DateTime?,
+                    ComputerName = txbComputerName.Text,
+                    IpAddress = txbIpAddress.Text
+                }
+            };
+            DialogResult = DialogResult.OK;
+            Close();
         }
     }
 }

@@ -34,6 +34,8 @@
     <Compile Include="Entities\ApplicationFunction.cs" />
     <Compile Include="Entities\Department.cs" />
     <Compile Include="Entities\EmployeeProfile.cs" />
+    <Compile Include="Entities\EmployeeDetails.cs" />
+    <Compile Include="Entities\EducationLevel.cs" />
     <Compile Include="Entities\GroupRole.cs" />
     <Compile Include="Entities\JobTitle.cs" />
     <Compile Include="Entities\Permission.cs" />

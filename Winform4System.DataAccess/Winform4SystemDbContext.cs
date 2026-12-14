@@ -20,6 +20,8 @@ namespace Winform4System.DataAccess
 
         public DbSet<UserAccount> UserAccounts { get; set; }
         public DbSet<EmployeeProfile> EmployeeProfiles { get; set; }
+        public DbSet<EmployeeDetails> EmployeeDetails { get; set; }
+        public DbSet<EducationLevel> EducationLevels { get; set; }
         public DbSet<Department> Departments { get; set; }
         public DbSet<JobTitle> JobTitles { get; set; }
         public DbSet<UserGroup> UserGroups { get; set; }

@@ -24,6 +24,8 @@ Chạy `009_share_spare_part_areas.sql` sau `008_spare_part_areas.sql` để dù
 
 Chạy `010_consolidate_employee_permissions.sql` để đưa thao tác **設定人員權限** về menu chuột phải trong **使用者管理** và ẩn mục điều hướng **人員權限** riêng. Quyền xem và quyền gán nhóm vẫn dùng `SYSTEM.USER.PERMISSION.VIEW` và `SYSTEM.USER.PERMISSION.ADMIN`.
 
+Chạy `011_employee_profile_details.sql` trước khi dùng form hồ sơ mới. Script tạo danh mục học vấn và bảng chi tiết nhân viên. Hồ sơ hiện có chưa nhập chi tiết được mở bình thường với các trường tùy chọn để trống.
+
 ## Thêm chức năng thủ công
 
 Trong 功能卡管理, tài khoản có `SYSTEM.FUNCTION.ADMIN` dùng nút **新增功能**. Chọn nhóm cha, nhập mã kỹ thuật duy nhất và tên zh-Hant, chọn màn hình đích hoặc để trống để tạo nhóm. Mã được chuẩn hóa chữ hoa và không thay đổi sau khi tạo.

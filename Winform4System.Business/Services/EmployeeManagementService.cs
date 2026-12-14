@@ -104,6 +104,49 @@ namespace Winform4System.Business.Services
             }
         }
 
+        public EmployeeDetailsModel GetDetails(long? employeeProfileId)
+        {
+            CurrentAuthorization.Demand("SYSTEM.USER.ADMIN");
+            if (!employeeProfileId.HasValue) return new EmployeeDetailsModel();
+
+            using (var context = new Winform4SystemDbContext(_connectionString))
+            {
+                return (from employee in context.EmployeeProfiles.AsNoTracking()
+                    where employee.EmployeeProfileId == employeeProfileId.Value
+                    join detail in context.EmployeeDetails.AsNoTracking()
+                        on employee.EmployeeProfileId equals detail.EmployeeProfileId into details
+                    from detail in details.DefaultIfEmpty()
+                    select new EmployeeDetailsModel
+                    {
+                        BirthDate = detail.BirthDate,
+                        Gender = detail.Gender,
+                        CitizenId = detail.CitizenId,
+                        Nationality = detail.Nationality,
+                        HomeAddress = detail.HomeAddress,
+                        PersonalPhone = detail.PersonalPhone,
+                        FamilyPhone = detail.FamilyPhone,
+                        EducationLevelCode = detail.EducationLevelCode,
+                        SchoolName = detail.SchoolName,
+                        JobEffectiveDate = detail.JobEffectiveDate,
+                        PlannedResignDate = detail.PlannedResignDate,
+                        ComputerName = detail.ComputerName,
+                        IpAddress = detail.IpAddress,
+                        ResignDate = employee.ResignDate
+                    }).SingleOrDefault() ?? throw new InvalidOperationException("找不到所選人員資料。");
+            }
+        }
+
+        public IReadOnlyList<EducationLevelOption> GetEducationLevels()
+        {
+            CurrentAuthorization.Demand("SYSTEM.USER.ADMIN");
+            using (var context = new Winform4SystemDbContext(_connectionString))
+            {
+                return context.EducationLevels.AsNoTracking().OrderBy(x => x.SortOrder)
+                    .Select(x => new EducationLevelOption { Code = x.EducationLevelCode, Name = x.DisplayName })
+                    .ToList();
+            }
+        }
+
         public void Save(EmployeeEditModel model)
         {
             CurrentAuthorization.Demand("SYSTEM.USER.ADMIN");
@@ -146,9 +189,13 @@ namespace Winform4System.Business.Services
                 employee.WorkEmail = Normalize(model.WorkEmail);
                 employee.WorkPhone = Normalize(model.WorkPhone);
                 employee.HireDate = model.HireDate;
+                if (model.Details != null)
+                    employee.ResignDate = model.Details.ResignDate?.Date;
                 employee.EmploymentStatus = model.EmploymentStatus;
                 employee.UpdatedAt = DateTime.UtcNow;
                 context.SaveChanges();
+                if (model.Details != null)
+                    SaveDetails(context, employee.EmployeeProfileId, model.Details);
 
                 var account = existingAccount;
                 if (account == null)
@@ -281,6 +328,36 @@ namespace Winform4System.Business.Services
                 context.SaveChanges();
                 transaction.Commit();
             }
+        }
+
+        private static void SaveDetails(Winform4SystemDbContext context, long employeeProfileId, EmployeeDetailsModel values)
+        {
+            var educationCode = Normalize(values.EducationLevelCode);
+            if (educationCode != null && !context.EducationLevels.Any(x => x.EducationLevelCode == educationCode))
+                throw new InvalidOperationException("請選擇有效的認定學歷。");
+            if (!string.IsNullOrWhiteSpace(values.Gender) && values.Gender != "M" && values.Gender != "F")
+                throw new InvalidOperationException("請選擇有效的性別。");
+
+            var detail = context.EmployeeDetails.Find(employeeProfileId);
+            if (detail == null)
+            {
+                detail = new EmployeeDetails { EmployeeProfileId = employeeProfileId };
+                context.EmployeeDetails.Add(detail);
+            }
+
+            detail.BirthDate = values.BirthDate?.Date;
+            detail.Gender = Normalize(values.Gender);
+            detail.CitizenId = Normalize(values.CitizenId);
+            detail.Nationality = Normalize(values.Nationality);
+            detail.HomeAddress = Normalize(values.HomeAddress);
+            detail.PersonalPhone = Normalize(values.PersonalPhone);
+            detail.FamilyPhone = Normalize(values.FamilyPhone);
+            detail.EducationLevelCode = educationCode;
+            detail.SchoolName = Normalize(values.SchoolName);
+            detail.JobEffectiveDate = values.JobEffectiveDate?.Date;
+            detail.PlannedResignDate = values.PlannedResignDate?.Date;
+            detail.ComputerName = Normalize(values.ComputerName);
+            detail.IpAddress = Normalize(values.IpAddress);
         }
 
         private static void Validate(EmployeeEditModel model)
@@ -424,6 +501,31 @@ namespace Winform4System.Business.Services
         public bool IsAccountActive { get; set; }
         public byte[] EmployeeRowVersion { get; set; }
         public byte[] AccountRowVersion { get; set; }
+        public EmployeeDetailsModel Details { get; set; }
+    }
+
+    public sealed class EmployeeDetailsModel
+    {
+        public DateTime? BirthDate { get; set; }
+        public string Gender { get; set; }
+        public string CitizenId { get; set; }
+        public string Nationality { get; set; }
+        public string HomeAddress { get; set; }
+        public string PersonalPhone { get; set; }
+        public string FamilyPhone { get; set; }
+        public string EducationLevelCode { get; set; }
+        public string SchoolName { get; set; }
+        public DateTime? JobEffectiveDate { get; set; }
+        public DateTime? PlannedResignDate { get; set; }
+        public string ComputerName { get; set; }
+        public string IpAddress { get; set; }
+        public DateTime? ResignDate { get; set; }
+    }
+
+    public sealed class EducationLevelOption
+    {
+        public string Code { get; set; }
+        public string Name { get; set; }
     }
 
     public sealed class DepartmentOption

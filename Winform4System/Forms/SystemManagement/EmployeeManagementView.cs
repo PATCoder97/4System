@@ -128,12 +128,20 @@ namespace Winform4System.Forms.SystemManagement
 
         private void OpenEditor(EmployeeListItem item)
         {
-            using (var form = new EmployeeEditForm(item, _service.GetDepartments(), _service.GetJobTitles(item?.JobTitleId, item?.ActualJobTitleId)))
+            if (!CanManageEmployees) return;
+
+            try
             {
-                if (form.ShowDialog(FindForm()) != DialogResult.OK) return;
-                try { _service.Save(form.Value); LoadData(form.Value.UserId); }
-                catch (Exception ex) { ShowError(ex.Message, "儲存人員失敗"); }
+                using (var form = new EmployeeEditForm(item, _service.GetDetails(item?.EmployeeProfileId),
+                    _service.GetDepartments(), _service.GetJobTitles(item?.JobTitleId, item?.ActualJobTitleId),
+                    _service.GetEducationLevels()))
+                {
+                    if (form.ShowDialog(FindForm()) != DialogResult.OK) return;
+                    _service.Save(form.Value);
+                    LoadData(form.Value.UserId);
+                }
             }
+            catch (Exception ex) { ShowError(ex.Message, "讀取或儲存人員資料失敗"); }
         }
 
         private void DeactivateSelected(object sender, EventArgs e)
