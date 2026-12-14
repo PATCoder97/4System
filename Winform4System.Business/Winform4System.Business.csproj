@@ -65,6 +65,7 @@
     <Compile Include="Services\SpareParts\SparePartRecoveryService.cs" />
     <Compile Include="Services\SpareParts\SparePartStorageService.cs" />
     <Compile Include="Services\SpareParts\SparePartTransactionService.cs" />
+    <Compile Include="Services\SpareParts\SparePartAreaService.cs" />
     <Compile Include="Services\SpareParts\SparePartUnitService.cs" />
     <Compile Include="Services\SpareParts\SparePartLogger.cs" />
   </ItemGroup>

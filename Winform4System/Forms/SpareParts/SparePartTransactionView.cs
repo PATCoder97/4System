@@ -72,6 +72,7 @@ namespace Winform4System.Forms.SpareParts
             public SparePartTransaction Transaction { get; set; }
             public SparePartMaterial Material { get; set; }
             public SparePartStorage Storage { get; set; }
+            public string StoragePosition => Transaction.Area == null ? Storage.DisplayName : Storage.DisplayName + "／" + Transaction.Area.Name;
             public KeyValuePair<string, string> Event { get; set; }
             public string User { get; set; }
         }
@@ -271,7 +272,9 @@ namespace Winform4System.Forms.SpareParts
                     品名規格 = d.Material.DisplayName,
                     事件 = d.Event.Value,
                     倉庫 = d.Storage.DisplayName,
+                    區域 = d.Transaction.Area?.Name,
                     數量 = d.Transaction.Quantity,
+                    區域作業後數量 = d.Transaction.AreaAfterQuantity,
                     數量後 = d.Transaction.AftQuantity,
                     總數量 = d.Transaction.TotalQuantity,
                     經辦人 = d.User,

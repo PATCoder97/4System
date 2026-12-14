@@ -401,6 +401,12 @@
     <Compile Include="Forms\SpareParts\SparePartMaterialView.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="Forms\SpareParts\SparePartAreaView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\SpareParts\SparePartAreaView.Designer.cs">
+      <DependentUpon>SparePartAreaView.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\SpareParts\SparePartMaterialView.Designer.cs">
       <DependentUpon>SparePartMaterialView.cs</DependentUpon>
     </Compile>

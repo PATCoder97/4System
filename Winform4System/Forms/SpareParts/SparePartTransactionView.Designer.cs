@@ -254,7 +254,7 @@ namespace Winform4System.Forms.SpareParts
             // 
             this.gridColumn4.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
             this.gridColumn4.Caption = "倉庫";
-            this.gridColumn4.FieldName = "Storage.DisplayName";
+            this.gridColumn4.FieldName = "StoragePosition";
             this.gridColumn4.MaxWidth = 100;
             this.gridColumn4.MinWidth = 70;
             this.gridColumn4.Name = "gridColumn4";

@@ -73,6 +73,7 @@ namespace Winform4System.Forms.Common
             switch (target)
             {
                 case "SparePartMaterialView": return () => new SparePartMaterialView();
+                case "SparePartAreaView": return () => new SparePartAreaView();
                 case "SparePartMachineView": return () => new SparePartMachineView();
                 case "SparePartTransactionView": return () => new SparePartTransactionView();
                 case "SparePartRecheckView": return () => new SparePartRecheckView();

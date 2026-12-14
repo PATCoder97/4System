@@ -300,7 +300,8 @@ namespace Winform4System.Business.Services.SpareParts
             DateTime? plannedDisposeDate,
             int? restockStorageId,
             string recoveryNote,
-            out string message)
+            out string message,
+            int? sourceAreaId = null)
         {
             message = string.Empty;
 
@@ -348,6 +349,7 @@ namespace Winform4System.Business.Services.SpareParts
                         {
                             MaterialId = material.Id,
                             StorageId = sourceStorageId,
+                            AreaId = sourceAreaId,
                             TransactionType = "out",
                             Quantity = issueQuantity,
                             CreatedDate = DateTime.Now,

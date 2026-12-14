@@ -889,7 +889,8 @@ namespace Winform4System.Forms.SpareParts
                                 data = r,
                                 Event = events[r.TransactionType],
                                 UserDo = users.FirstOrDefault(u => u.Id == r.UserDo)?.DisplayName,
-                                Starage = storages.FirstOrDefault(u => u.Id == r.StorageId)?.DisplayName,
+                                Starage = storages.FirstOrDefault(u => u.Id == r.StorageId)?.DisplayName
+                                    + (r.Area == null ? string.Empty : "／" + r.Area.Name),
                             }).OrderByDescending(r => r.data.Id).ToList();
                             e.ChildList = transactions;
 

@@ -25,6 +25,7 @@ namespace Winform4System.Core.Models
             new FunctionTarget("SparePartForm", "機邊庫模組", null, "ASSET.SPARE_PART.VIEW", "Equipment"),
             new FunctionTarget("SystemSettingsForm", "系統管理模組", null, "SYSTEM.SETTINGS.VIEW", "Department"),
             new FunctionTarget("SparePartMaterialView", "機邊庫／備品資料", "SparePartForm", "ASSET.SPARE_PART.VIEW", "View"),
+            new FunctionTarget("SparePartAreaView", "機邊庫／區域管理", "SparePartForm", "ASSET.SPARE_PART.VIEW", "View"),
             new FunctionTarget("SparePartMachineView", "機邊庫／設備管理", "SparePartForm", "ASSET.SPARE_PART.VIEW", "Equipment"),
             new FunctionTarget("SparePartTransactionView", "機邊庫／進出庫管理", "SparePartForm", "ASSET.SPARE_PART.VIEW", "Transfer"),
             new FunctionTarget("SparePartRecheckView", "機邊庫／複盤作業", "SparePartForm", "ASSET.SPARE_PART.VIEW", "Refresh"),

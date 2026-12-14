@@ -17,6 +17,10 @@ namespace Winform4System.DataAccess.Entities.SpareParts
         public int Id { get; set; }
         public int StorageId { get; set; }
         public int MaterialId { get; set; }
+        public int? AreaId { get; set; }
+        public SparePartArea Area { get; set; }
+        public double? AreaAfterQuantity { get; set; }
+        public Guid? TransferGroupId { get; set; }
         public double Quantity { get; set; }
         public string TransactionType { get; set; }
         public Nullable<System.DateTime> CreatedDate { get; set; }

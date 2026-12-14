@@ -66,6 +66,7 @@
     <Compile Include="Entities\SpareParts\SparePartRecoveryTicket.cs" />
     <Compile Include="Entities\SpareParts\SparePartStorage.cs" />
     <Compile Include="Entities\SpareParts\SparePartTransaction.cs" />
+    <Compile Include="Entities\SpareParts\SparePartArea.cs" />
     <Compile Include="Entities\SpareParts\SparePartUnit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

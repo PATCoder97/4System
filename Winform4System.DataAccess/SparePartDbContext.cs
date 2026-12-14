@@ -32,6 +32,8 @@ namespace Winform4System.DataAccess
         public DbSet<SparePartRecoveryGuide> RecoveryGuides { get; set; }
         public DbSet<SparePartRecoveryTicket> RecoveryTickets { get; set; }
         public DbSet<SparePartStorage> Storages { get; set; }
+        public DbSet<SparePartArea> Areas { get; set; }
+        public DbSet<SparePartAreaStock> AreaStocks { get; set; }
         public DbSet<SparePartTransaction> Transactions { get; set; }
         public DbSet<SparePartUnit> Units { get; set; }
         public DbSet<SparePartUser> Users { get; set; }
@@ -60,10 +62,14 @@ namespace Winform4System.DataAccess
         {
             modelBuilder.Entity<SparePartUnit>().ToTable("sparepart_Unit");
             modelBuilder.Entity<SparePartStorage>().ToTable("sparepart_Storage");
+            modelBuilder.Entity<SparePartArea>().ToTable("sparepart_Area");
+            modelBuilder.Entity<SparePartAreaStock>().HasKey(item => new { item.MaterialId, item.AreaId }).ToTable("sparepart_AreaStock");
             modelBuilder.Entity<SparePartMaterial>().ToTable("sparepart_Material");
             modelBuilder.Entity<SparePartMachine>().ToTable("sparepart_Machine");
             modelBuilder.Entity<SparePartMachineMaterial>().ToTable("sparepart_MachineMaterial");
             modelBuilder.Entity<SparePartTransaction>().ToTable("sparepart_Transaction");
+            modelBuilder.Entity<SparePartTransaction>().HasOptional(item => item.Area).WithMany()
+                .HasForeignKey(item => item.AreaId).WillCascadeOnDelete(false);
             modelBuilder.Entity<SparePartPrice>().ToTable("sparepart_Price");
             modelBuilder.Entity<SparePartMaterialPhoto>().ToTable("sparepart_MaterialPhoto");
             modelBuilder.Entity<SparePartInspectionBatch>().ToTable("sparepart_InspectionBatch");

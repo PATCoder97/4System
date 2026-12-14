@@ -16,6 +16,10 @@ Chạy `006_manual_function_configuration.sql` để thêm `IconKey` và đưa c
 
 Chạy `007_employee_actual_job_title.sql` trên database đã khởi tạo trước khi chạy bản ứng dụng có hai chức vụ. Dữ liệu chức vụ hiện có dùng cho 編制職務. Ứng dụng đồng bộ 實際職務 từ LDAP `title` khi đăng nhập domain thành công và giữ giá trị đã lưu nếu LDAP thiếu thông tin hoặc đăng nhập ngoại tuyến.
 
+Chạy `008_spare_part_areas.sql` trước khi chạy bản ứng dụng có tab 區域管理. Script tạo danh mục khu, số dư theo khu và quyền xem tab kế thừa từ quyền xem kho. Giao dịch cũ chưa gắn khu vẫn được hiển thị trong tồn chưa phân khu. Sau khi chạy migration, đăng nhập lại để cập nhật quyền.
+
+`Database/Tools/AssignTestOpeningStockAreas.sql` gắn bốn sheet đã nhập vào các khu của kho 課庫, bộ phận 4000 trên `winform4system_test`. Script đối chiếu đủ 53 mã, lượng tồn và diễn giải nhập đầu kỳ trước khi cập nhật.
+
 ## Thêm chức năng thủ công
 
 Trong 功能卡管理, tài khoản có `SYSTEM.FUNCTION.ADMIN` dùng nút **新增功能**. Chọn nhóm cha, nhập mã kỹ thuật duy nhất và tên zh-Hant, chọn màn hình đích hoặc để trống để tạo nhóm. Mã được chuẩn hóa chữ hoa và không thay đổi sau khi tạo.

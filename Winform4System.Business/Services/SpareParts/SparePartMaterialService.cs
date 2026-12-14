@@ -460,9 +460,26 @@ namespace Winform4System.Business.Services.SpareParts
             try
             {
                 using (var _context = new SparePartDbContext())
+                using (var transaction = _context.Database.BeginTransaction(System.Data.IsolationLevel.Serializable))
                 {
-                    _context.Materials.AddOrUpdate(item);
+                    var existing = item.Id == 0 ? null : _context.Materials.Find(item.Id);
+                    if (existing == null)
+                    {
+                        _context.Materials.AddOrUpdate(item);
+                    }
+                    else
+                    {
+                        if (item.IdDept != existing.IdDept && _context.AreaStocks.Any(stock => stock.MaterialId == item.Id))
+                            return false;
+
+                        double warehouseStock = existing.QuantityInStorage;
+                        double machineStock = existing.QuantityInMachine;
+                        _context.Entry(existing).CurrentValues.SetValues(item);
+                        existing.QuantityInStorage = warehouseStock;
+                        existing.QuantityInMachine = machineStock;
+                    }
                     int affectedRecords = _context.SaveChanges();
+                    transaction.Commit();
                     return affectedRecords > 0;
                 }
             }
@@ -482,6 +499,7 @@ namespace Winform4System.Business.Services.SpareParts
                 {
                     var itemRemove = _context.Materials.FirstOrDefault(r => r.Id == id);
                     if (itemRemove == null) return false;
+                    if (_context.AreaStocks.Any(stock => stock.MaterialId == id && stock.Quantity > 0)) return false;
 
                     if (_context.Materials.Any(r => r.DelTime == null && r.ReplacementMaterialId == id))
                     {

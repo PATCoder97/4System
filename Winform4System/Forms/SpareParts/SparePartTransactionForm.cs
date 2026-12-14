@@ -34,10 +34,15 @@ namespace Winform4System.Forms.SpareParts
 
         public string eventInfo = "";
         public int idMaterial = -1;
+        public int? PreferredStorageId { get; set; }
+        public int? PreferredAreaId { get; set; }
 
         SparePartTransaction transaction = new SparePartTransaction();
         SparePartMaterial material;
         List<SparePartStorage> storages;
+        private List<WarehousePosition> positions;
+        private WarehousePosition SourcePosition => positions?.FirstOrDefault(position => position.Key == cbbStorageFrom.EditValue as string);
+        private WarehousePosition DestinationPosition => positions?.FirstOrDefault(position => position.Key == cbbStorageTo.EditValue as string);
 
         List<LayoutControlItem> lcControls;
         List<LayoutControlItem> lcImpControls;
@@ -256,8 +261,9 @@ namespace Winform4System.Forms.SpareParts
             switch (eventInfo)
             {
                 case "收貨":
-                    cbbStorageTo.EditValue = 2;
-                    cbbStorageTo.Enabled = false;
+                    cbbStorageTo.Properties.DataSource = positions.Where(position => position.StorageId == 2).ToList();
+                    cbbStorageTo.EditValue = GetInitialPosition(2);
+                    cbbStorageTo.Enabled = true;
                     cbbStorageFrom.Enabled = false;
 
                     lcPrice.Visibility = DevExpress.XtraLayout.Utils.LayoutVisibility.Always;
@@ -266,7 +272,7 @@ namespace Winform4System.Forms.SpareParts
                     break;
 
                 case "調撥":
-                    cbbStorageTo.EditValue = 1;
+                    cbbStorageTo.EditValue = GetInitialPosition(1);
                     cbbStorageTo.Enabled = true;
                     cbbStorageFrom.Enabled = false;
                     break;
@@ -274,12 +280,14 @@ namespace Winform4System.Forms.SpareParts
                 case "領用":
                     cbbStorageFrom.Enabled = true;
                     cbbStorageTo.Enabled = false;
+                    if (PreferredStorageId.HasValue)
+                        cbbStorageFrom.EditValue = GetInitialPosition(PreferredStorageId.Value);
 
                     break;
 
                 case "轉庫":
 
-                    cbbStorageFrom.EditValue = 2;
+                    cbbStorageFrom.EditValue = GetInitialPosition(2);
                     cbbStorageTo.Enabled = true;
                     cbbStorageFrom.Enabled = true;
                     break;
@@ -311,19 +319,20 @@ namespace Winform4System.Forms.SpareParts
             }
 
             storages = SparePartStorageService.Instance.GetList();
-            cbbStorageFrom.Properties.DataSource = storages;
-            cbbStorageFrom.Properties.DisplayMember = "DisplayName";
-            cbbStorageFrom.Properties.ValueMember = "Id";
-
-            cbbStorageTo.Properties.DataSource = storages;
-            cbbStorageTo.Properties.DisplayMember = "DisplayName";
-            cbbStorageTo.Properties.ValueMember = "Id";
-
             material = SparePartMaterialService.Instance.GetItemById(idMaterial);
             if (!EnsureMaterialActive(true))
             {
                 return;
             }
+
+            var areaService = new SparePartAreaService();
+            positions = storages.Where(storage => storage.Id == 1 || storage.Id == 2)
+                .SelectMany(storage => areaService.GetPositions(material, storage.Id)
+                    .Select(area => new WarehousePosition(storage, area, material, eventInfo == "盤點"))).ToList();
+            cbbStorageFrom.Properties.DisplayMember = cbbStorageTo.Properties.DisplayMember = "DisplayName";
+            cbbStorageFrom.Properties.ValueMember = cbbStorageTo.Properties.ValueMember = "Key";
+            cbbStorageFrom.Properties.DataSource = positions;
+            cbbStorageTo.Properties.DataSource = positions;
 
             lcBaseTexts[lcQuantity] = lcBaseTexts[lcQuantity].Replace("事件", eventInfo);
             LoadRecoveryLookups();
@@ -333,38 +342,26 @@ namespace Winform4System.Forms.SpareParts
 
         private void cbbStorageFrom_EditValueChanged(object sender, EventArgs e)
         {
-            switch (cbbStorageFrom.EditValue)
+            var source = SourcePosition;
+            txbStorageFromQuantity.EditValue = source?.Quantity;
+            if (eventInfo == "轉庫" && positions != null)
             {
-                case 1:
-                    txbStorageFromQuantity.EditValue = material.QuantityInMachine;
-                    break;
-                case 2:
-                    txbStorageFromQuantity.EditValue = material.QuantityInStorage;
-                    break;
-                default:
-                    txbStorageFromQuantity.EditValue = "";
-                    break;
+                cbbStorageTo.Properties.DataSource = positions.Where(position => position.Key != source?.Key).ToList();
+                if (DestinationPosition == null || DestinationPosition.Key == source?.Key)
+                    cbbStorageTo.EditValue = null;
             }
-
-            cbbStorageTo.Properties.DataSource = storages.Where(r => r.Id != (int)cbbStorageFrom.EditValue).ToList();
-            cbbStorageTo.EditValue = "";
-            txbStorageToQuantity.EditValue = "";
         }
 
         private void cbbStorageTo_EditValueChanged(object sender, EventArgs e)
         {
-            switch (cbbStorageTo.EditValue)
-            {
-                case 1:
-                    txbStorageToQuantity.EditValue = material.QuantityInMachine;
-                    break;
-                case 2:
-                    txbStorageToQuantity.EditValue = material.QuantityInStorage;
-                    break;
-                default:
-                    txbStorageToQuantity.EditValue = "";
-                    break;
-            }
+            txbStorageToQuantity.EditValue = DestinationPosition?.Quantity;
+        }
+
+        private string GetInitialPosition(int defaultStorageId)
+        {
+            int storageId = eventInfo == "收貨" ? 2 : PreferredStorageId ?? defaultStorageId;
+            return (positions.FirstOrDefault(position => position.StorageId == storageId && position.AreaId == PreferredAreaId)
+                ?? positions.FirstOrDefault(position => position.StorageId == storageId && !position.AreaId.HasValue))?.Key;
         }
 
         private void btnConfirm_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
@@ -404,17 +401,21 @@ namespace Winform4System.Forms.SpareParts
             transaction.Desc = txbDesc.EditValue?.ToString();
             transaction.UserDo = SparePartConfiguration.LoginUser.Id;
 
-            double storageQuantityFrom = 0;
-            double storageQuantityTo = 0;
-            double quantity = 0;
-
-            double.TryParse(txbStorageFromQuantity.EditValue?.ToString(), out storageQuantityFrom);
-            double.TryParse(txbStorageToQuantity.EditValue?.ToString(), out storageQuantityTo);
-            double.TryParse(txbQuantity.EditValue?.ToString(), out quantity);
-
-            if (quantity <= 0)
+            double.TryParse(txbStorageFromQuantity.EditValue?.ToString(), out double storageQuantityFrom);
+            if (!double.TryParse(txbQuantity.EditValue?.ToString(), out double quantity)
+                || double.IsNaN(quantity) || double.IsInfinity(quantity) || quantity < 0 || (quantity == 0 && eventInfo != "盤點"))
             {
-                XtraMessageBox.Show($"{eventInfo}數量不得小於零", "錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                SparePartMessage.MsgError("請輸入有效的交易數量。");
+                return;
+            }
+
+            var source = SourcePosition;
+            var destination = DestinationPosition;
+            if (((eventInfo == "領用" || eventInfo == "轉庫" || eventInfo == "盤點") && source == null)
+                || ((eventInfo == "收貨" || eventInfo == "調撥" || eventInfo == "轉庫") && destination == null)
+                || (eventInfo == "轉庫" && source.Key == destination.Key))
+            {
+                SparePartMessage.MsgError("請選擇有效的倉庫與區域。");
                 return;
             }
 
@@ -431,9 +432,15 @@ namespace Winform4System.Forms.SpareParts
 
                     transaction.TransactionType = "in";
                     transaction.Quantity = quantity;
-                    transaction.StorageId = (int)cbbStorageTo.EditValue;
+                    transaction.StorageId = destination.StorageId;
+                    transaction.AreaId = destination.AreaId;
 
                     result = SparePartTransactionService.Instance.Add(transaction);
+                    if (!result)
+                    {
+                        SparePartMessage.MsgErrorDB();
+                        return;
+                    }
 
                     var resultUpdate = SparePartPriceService.Instance.Add(new SparePartPrice()
                     {
@@ -457,7 +464,8 @@ namespace Winform4System.Forms.SpareParts
 
                     transaction.TransactionType = "in";
                     transaction.Quantity = quantity;
-                    transaction.StorageId = (int)cbbStorageTo.EditValue;
+                    transaction.StorageId = destination.StorageId;
+                    transaction.AreaId = destination.AreaId;
 
                     result = SparePartTransactionService.Instance.Add(transaction);
 
@@ -473,7 +481,7 @@ namespace Winform4System.Forms.SpareParts
 
                     result = SparePartRecoveryService.Instance.CreateIssueTransactionWithRecovery(
                         idMaterial,
-                        (int)cbbStorageFrom.EditValue,
+                        source.StorageId,
                         quantity,
                         txbDesc.EditValue?.ToString(),
                         SparePartConfiguration.LoginUser.Id,
@@ -486,7 +494,8 @@ namespace Winform4System.Forms.SpareParts
                             ? (int?)null
                             : Convert.ToInt32(cbbRestockStorage.EditValue),
                         memoRecoveryNote.EditValue?.ToString(),
-                        out string recoveryMessage);
+                        out string recoveryMessage,
+                        source.AreaId);
 
                     if (!result)
                     {
@@ -506,6 +515,7 @@ namespace Winform4System.Forms.SpareParts
                         return;
                     }
 
+                    Guid transferGroupId = Guid.NewGuid();
                     var transferTransactions = new List<SparePartTransaction>
                     {
                         new SparePartTransaction
@@ -516,7 +526,9 @@ namespace Winform4System.Forms.SpareParts
                             UserDo = transaction.UserDo,
                             TransactionType = "transfer",
                             Quantity = -quantity,
-                            StorageId = (int)cbbStorageFrom.EditValue
+                            StorageId = source.StorageId,
+                            AreaId = source.AreaId,
+                            TransferGroupId = transferGroupId
                         },
                         new SparePartTransaction
                         {
@@ -526,7 +538,9 @@ namespace Winform4System.Forms.SpareParts
                             UserDo = transaction.UserDo,
                             TransactionType = "transfer",
                             Quantity = quantity,
-                            StorageId = (int)cbbStorageTo.EditValue
+                            StorageId = destination.StorageId,
+                            AreaId = destination.AreaId,
+                            TransferGroupId = transferGroupId
                         }
                     };
 
@@ -538,7 +552,8 @@ namespace Winform4System.Forms.SpareParts
 
                     transaction.TransactionType = "check";
                     transaction.Quantity = quantity;
-                    transaction.StorageId = (int)cbbStorageFrom.EditValue;
+                    transaction.StorageId = source.StorageId;
+                    transaction.AreaId = source.AreaId;
 
                     result = SparePartTransactionService.Instance.Add(transaction);
 
@@ -555,6 +570,25 @@ namespace Winform4System.Forms.SpareParts
             {
                 SparePartMessage.MsgErrorDB();
             }
+        }
+
+        public sealed class WarehousePosition
+        {
+            public WarehousePosition(SparePartStorage storage, AreaPosition area, SparePartMaterial material, bool warehouseCheck)
+            {
+                StorageId = storage.Id;
+                AreaId = area.Id == 0 ? (int?)null : area.Id;
+                DisplayName = storage.DisplayName + "／" + (warehouseCheck && !AreaId.HasValue ? "全庫盤點" : area.Name);
+                Quantity = warehouseCheck && !AreaId.HasValue
+                    ? (StorageId == 1 ? material.QuantityInMachine : material.QuantityInStorage)
+                    : area.Quantity;
+            }
+
+            public string Key => $"{StorageId}:{AreaId ?? 0}";
+            public int StorageId { get; }
+            public int? AreaId { get; }
+            public string DisplayName { get; }
+            public double Quantity { get; }
         }
     }
 }
