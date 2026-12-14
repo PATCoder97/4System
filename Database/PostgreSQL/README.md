@@ -18,7 +18,9 @@ Chạy `007_employee_actual_job_title.sql` trên database đã khởi tạo trư
 
 Chạy `008_spare_part_areas.sql` trước khi chạy bản ứng dụng có tab 區域管理. Script tạo danh mục khu, số dư theo khu và quyền xem tab kế thừa từ quyền xem kho. Giao dịch cũ chưa gắn khu vẫn được hiển thị trong tồn chưa phân khu. Sau khi chạy migration, đăng nhập lại để cập nhật quyền.
 
-`Database/Tools/AssignTestOpeningStockAreas.sql` gắn bốn sheet đã nhập vào các khu của kho 課庫, bộ phận 4000 trên `winform4system_test`. Script đối chiếu đủ 53 mã, lượng tồn và diễn giải nhập đầu kỳ trước khi cập nhật.
+Chạy `009_share_spare_part_areas.sql` sau `008_spare_part_areas.sql` để dùng chung danh mục khu của bộ phận giữa 課庫 và 機邊庫. Migration gộp các khu trùng tên trong cùng bộ phận, giữ kho trên từng số dư và giữ liên kết lịch sử.
+
+`Database/Tools/AssignTestOpeningStockAreas.sql` chạy sau migration 009. Script gắn bốn sheet đã nhập vào danh mục khu của bộ phận 4000 và phân bổ tồn vào 課庫 trên `winform4system_test`. Script đối chiếu đủ 53 mã, lượng tồn và diễn giải nhập đầu kỳ trước khi cập nhật.
 
 ## Thêm chức năng thủ công
 

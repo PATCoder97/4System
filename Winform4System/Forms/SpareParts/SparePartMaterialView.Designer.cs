@@ -60,6 +60,7 @@ namespace Winform4System.Forms.SpareParts
             this.gColPhoto = new DevExpress.XtraGrid.Columns.GridColumn();
             this.gridColumn1 = new DevExpress.XtraGrid.Columns.GridColumn();
             this.gColDisplayName = new DevExpress.XtraGrid.Columns.GridColumn();
+            this.gColArea = new DevExpress.XtraGrid.Columns.GridColumn();
             this.gridColumn3 = new DevExpress.XtraGrid.Columns.GridColumn();
             this.gridColumn13 = new DevExpress.XtraGrid.Columns.GridColumn();
             this.gridColumn14 = new DevExpress.XtraGrid.Columns.GridColumn();
@@ -76,6 +77,8 @@ namespace Winform4System.Forms.SpareParts
             this.bar2 = new DevExpress.XtraBars.Bar();
             this.barCbbDept = new DevExpress.XtraBars.BarEditItem();
             this.cbbDept = new DevExpress.XtraEditors.Repository.RepositoryItemComboBox();
+            this.barAreaFilter = new DevExpress.XtraBars.BarEditItem();
+            this.areaFilterEditor = new DevExpress.XtraEditors.Repository.RepositoryItemComboBox();
             this.btnAdd = new DevExpress.XtraBars.BarButtonItem();
             this.btnReload = new DevExpress.XtraBars.BarButtonItem();
             this.btnExportExcel = new DevExpress.XtraBars.BarSubItem();
@@ -97,6 +100,7 @@ namespace Winform4System.Forms.SpareParts
             ((System.ComponentModel.ISupportInitialize)(this.layoutControlItem1)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.barManagerTP)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.cbbDept)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.areaFilterEditor)).BeginInit();
             this.SuspendLayout();
             // 
             // gvTransactions
@@ -365,6 +369,7 @@ namespace Winform4System.Forms.SpareParts
             this.gColPhoto,
             this.gridColumn1,
             this.gColDisplayName,
+            this.gColArea,
             this.gridColumn3,
             this.gridColumn13,
             this.gridColumn14,
@@ -486,7 +491,7 @@ namespace Winform4System.Forms.SpareParts
             // gridColumn14
             // 
             this.gridColumn14.Caption = "課庫數量";
-            this.gridColumn14.FieldName = "data.QuantityInStorage";
+            this.gridColumn14.FieldName = "StorageQuantity";
             this.gridColumn14.Name = "gridColumn14";
             this.gridColumn14.Visible = true;
             this.gridColumn14.VisibleIndex = 9;
@@ -494,7 +499,7 @@ namespace Winform4System.Forms.SpareParts
             // gridColumn15
             // 
             this.gridColumn15.Caption = "機邊庫數量";
-            this.gridColumn15.FieldName = "data.QuantityInMachine";
+            this.gridColumn15.FieldName = "MachineQuantity";
             this.gridColumn15.Name = "gridColumn15";
             this.gridColumn15.Visible = true;
             this.gridColumn15.VisibleIndex = 10;
@@ -592,14 +597,15 @@ namespace Winform4System.Forms.SpareParts
             this.btnAdd,
             this.btnReload,
             this.barCbbDept,
+            this.barAreaFilter,
             this.btnExportExcel,
             this.btnExcelBySpare,
             this.btnExcelByMachine,
             this.btnExcelByNotify});
             this.barManagerTP.MainMenu = this.bar2;
-            this.barManagerTP.MaxItemId = 17;
+            this.barManagerTP.MaxItemId = 18;
             this.barManagerTP.RepositoryItems.AddRange(new DevExpress.XtraEditors.Repository.RepositoryItem[] {
-            this.cbbDept});
+            this.cbbDept, this.areaFilterEditor});
             // 
             // bar2
             // 
@@ -624,6 +630,7 @@ namespace Winform4System.Forms.SpareParts
             this.bar2.DockStyle = DevExpress.XtraBars.BarDockStyle.Top;
             this.bar2.LinksPersistInfo.AddRange(new DevExpress.XtraBars.LinkPersistInfo[] {
             new DevExpress.XtraBars.LinkPersistInfo(DevExpress.XtraBars.BarLinkUserDefines.Width, this.barCbbDept, "", false, true, true, 217),
+            new DevExpress.XtraBars.LinkPersistInfo(DevExpress.XtraBars.BarLinkUserDefines.Width, this.barAreaFilter, "", false, true, true, 145),
             new DevExpress.XtraBars.LinkPersistInfo(DevExpress.XtraBars.BarLinkUserDefines.PaintStyle, this.btnAdd, "", true, true, true, 0, null, DevExpress.XtraBars.BarItemPaintStyle.CaptionGlyph),
             new DevExpress.XtraBars.LinkPersistInfo(DevExpress.XtraBars.BarLinkUserDefines.PaintStyle, this.btnReload, "", true, true, true, 0, null, DevExpress.XtraBars.BarItemPaintStyle.CaptionGlyph),
             new DevExpress.XtraBars.LinkPersistInfo(DevExpress.XtraBars.BarLinkUserDefines.PaintStyle, this.btnExportExcel, "", true, true, true, 0, null, DevExpress.XtraBars.BarItemPaintStyle.CaptionGlyph)});
@@ -655,6 +662,29 @@ namespace Winform4System.Forms.SpareParts
             new DevExpress.XtraEditors.Controls.EditorButton(DevExpress.XtraEditors.Controls.ButtonPredefines.Combo)});
             this.cbbDept.Name = "cbbDept";
             this.cbbDept.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+            this.barAreaFilter.Caption = "區域";
+            this.barAreaFilter.Edit = this.areaFilterEditor;
+            this.barAreaFilter.Id = 17;
+            this.barAreaFilter.Name = "barAreaFilter";
+            this.barAreaFilter.PaintStyle = DevExpress.XtraBars.BarItemPaintStyle.Caption;
+            this.barAreaFilter.EditValueChanged += new System.EventHandler(this.AreaFilterChanged);
+            this.areaFilterEditor.Name = "areaFilterEditor";
+            this.areaFilterEditor.AutoHeight = false;
+            this.areaFilterEditor.Buttons.AddRange(new DevExpress.XtraEditors.Controls.EditorButton[] {
+            new DevExpress.XtraEditors.Controls.EditorButton(DevExpress.XtraEditors.Controls.ButtonPredefines.Combo)});
+            this.areaFilterEditor.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+            this.areaFilterEditor.Appearance.Font = this.cbbDept.Appearance.Font;
+            this.areaFilterEditor.Appearance.ForeColor = this.cbbDept.Appearance.ForeColor;
+            this.areaFilterEditor.Appearance.Options.UseFont = true;
+            this.areaFilterEditor.Appearance.Options.UseForeColor = true;
+            this.areaFilterEditor.AppearanceDropDown.Font = this.cbbDept.AppearanceDropDown.Font;
+            this.areaFilterEditor.AppearanceDropDown.Options.UseFont = true;
+            this.gColArea.Caption = "區域";
+            this.gColArea.FieldName = "AreaNames";
+            this.gColArea.Name = "gColArea";
+            this.gColArea.Visible = true;
+            this.gColArea.VisibleIndex = 4;
+            this.gColArea.Width = 145;
             // 
             // btnAdd
             // 
@@ -787,6 +817,7 @@ namespace Winform4System.Forms.SpareParts
             ((System.ComponentModel.ISupportInitialize)(this.layoutControlItem1)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.barManagerTP)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.cbbDept)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.areaFilterEditor)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -809,6 +840,7 @@ namespace Winform4System.Forms.SpareParts
         private DevExpress.XtraGrid.Views.Grid.GridView gvData;
         private DevExpress.XtraGrid.Columns.GridColumn gridColumn1;
         private DevExpress.XtraGrid.Columns.GridColumn gColDisplayName;
+        private DevExpress.XtraGrid.Columns.GridColumn gColArea;
         private DevExpress.XtraGrid.Columns.GridColumn gridColumn3;
         private DevExpress.XtraGrid.Columns.GridColumn gridColumn4;
         private DevExpress.XtraGrid.Columns.GridColumn gColReplacementCode;
@@ -837,6 +869,8 @@ namespace Winform4System.Forms.SpareParts
         private DevExpress.XtraBars.BarButtonItem btnReload;
         private DevExpress.XtraBars.BarEditItem barCbbDept;
         private DevExpress.XtraEditors.Repository.RepositoryItemComboBox cbbDept;
+        private DevExpress.XtraBars.BarEditItem barAreaFilter;
+        private DevExpress.XtraEditors.Repository.RepositoryItemComboBox areaFilterEditor;
         private DevExpress.XtraBars.BarDockControl barDockControlTop;
         private DevExpress.XtraBars.BarDockControl barDockControlBottom;
         private DevExpress.XtraBars.BarDockControl barDockControlLeft;

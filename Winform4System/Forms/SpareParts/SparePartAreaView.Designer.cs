@@ -4,8 +4,8 @@ using System.Drawing;
 using System.Windows.Forms;
 using DevExpress.Utils;
 using DevExpress.XtraBars;
-using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
@@ -20,15 +20,15 @@ namespace Winform4System.Forms.SpareParts
         private BarManager barManager;
         private Bar toolbar;
         private BarButtonItem addAreaButton, reloadButton;
+        private BarEditItem departmentFilter;
+        private RepositoryItemLookUpEdit departmentEditor;
         private BarDockControl dockTop, dockBottom, dockLeft, dockRight;
         private LayoutControl layout;
         private LayoutControlGroup root;
-        private LayoutControlItem departmentItem, storageItem, areaItem, stockItem;
-        private LookUpEdit departmentEdit, storageEdit;
-        private GridControl areaGrid, stockGrid;
-        private GridView areaView, stockView;
-        private GridColumn areaIdColumn, areaNameColumn, areaStatusColumn;
-        private GridColumn materialCodeColumn, materialNameColumn, stockAreaColumn, unitColumn, quantityColumn, locationColumn;
+        private LayoutControlItem areaItem;
+        private GridControl areaGrid;
+        private GridView areaView;
+        private GridColumn areaNameColumn;
 
         protected override void Dispose(bool disposing)
         {
@@ -43,33 +43,21 @@ namespace Winform4System.Forms.SpareParts
             toolbar = new Bar();
             addAreaButton = new BarButtonItem();
             reloadButton = new BarButtonItem();
+            departmentFilter = new BarEditItem();
+            departmentEditor = new RepositoryItemLookUpEdit();
             dockTop = new BarDockControl();
             dockBottom = new BarDockControl();
             dockLeft = new BarDockControl();
             dockRight = new BarDockControl();
             layout = new LayoutControl();
             root = new LayoutControlGroup();
-            departmentEdit = new LookUpEdit();
-            storageEdit = new LookUpEdit();
             areaGrid = new GridControl();
-            stockGrid = new GridControl();
             areaView = new GridView(areaGrid);
-            stockView = new GridView(stockGrid);
-            departmentItem = new LayoutControlItem();
-            storageItem = new LayoutControlItem();
             areaItem = new LayoutControlItem();
-            stockItem = new LayoutControlItem();
-            areaIdColumn = new GridColumn();
             areaNameColumn = new GridColumn();
-            areaStatusColumn = new GridColumn();
-            materialCodeColumn = new GridColumn();
-            materialNameColumn = new GridColumn();
-            stockAreaColumn = new GridColumn();
-            unitColumn = new GridColumn();
-            quantityColumn = new GridColumn();
-            locationColumn = new GridColumn();
 
             ((ISupportInitialize)barManager).BeginInit();
+            ((ISupportInitialize)departmentEditor).BeginInit();
             ((ISupportInitialize)layout).BeginInit();
             ((ISupportInitialize)root).BeginInit();
             SuspendLayout();
@@ -80,8 +68,9 @@ namespace Winform4System.Forms.SpareParts
             barManager.DockControls.Add(dockBottom);
             barManager.DockControls.Add(dockLeft);
             barManager.DockControls.Add(dockRight);
-            barManager.Items.AddRange(new BarItem[] { addAreaButton, reloadButton });
-            barManager.MaxItemId = 2;
+            barManager.Items.AddRange(new BarItem[] { departmentFilter, addAreaButton, reloadButton });
+            barManager.RepositoryItems.Add(departmentEditor);
+            barManager.MaxItemId = 3;
             dockTop.Dock = DockStyle.Top;
             dockBottom.Dock = DockStyle.Bottom;
             dockLeft.Dock = DockStyle.Left;
@@ -101,44 +90,47 @@ namespace Winform4System.Forms.SpareParts
             toolbar.BarAppearance.Disabled.Options.UseFont = true;
             ConfigureButton(addAreaButton, 0, "新增區域", SvgIconCatalog.Add, AddAreaClicked);
             ConfigureButton(reloadButton, 1, "重新載入", SvgIconCatalog.Refresh, ReloadClicked);
-            toolbar.LinksPersistInfo.AddRange(new[] { new LinkPersistInfo(addAreaButton), new LinkPersistInfo(reloadButton) });
+            departmentFilter.Id = 2;
+            departmentFilter.Name = "departmentFilter";
+            departmentFilter.Caption = "部門";
+            departmentFilter.Edit = departmentEditor;
+            departmentFilter.PaintStyle = BarItemPaintStyle.CaptionGlyph;
+            departmentFilter.ImageOptions.SvgImage = SvgIconCatalog.Department;
+            departmentFilter.ImageOptions.SvgImageSize = new Size(32, 32);
+            departmentFilter.EditValueChanged += FilterChanged;
+            departmentEditor.DisplayMember = "DisplayName";
+            departmentEditor.ValueMember = "Id";
+            departmentEditor.NullText = "請選擇部門";
+            departmentEditor.TextEditStyle = TextEditStyles.DisableTextEditor;
+            departmentEditor.Appearance.Font = toolbar.BarAppearance.Normal.Font;
+            departmentEditor.Appearance.Options.UseFont = true;
+            departmentEditor.AppearanceDropDown.Font = toolbar.BarAppearance.Normal.Font;
+            departmentEditor.AppearanceDropDown.Options.UseFont = true;
+            departmentEditor.Columns.Add(new LookUpColumnInfo("Id", "代碼", 80));
+            departmentEditor.Columns.Add(new LookUpColumnInfo("DisplayName", "部門", 220));
+            toolbar.LinksPersistInfo.AddRange(new[]
+            {
+                new LinkPersistInfo(BarLinkUserDefines.Width, departmentFilter, "", false, true, true, 260),
+                new LinkPersistInfo(addAreaButton),
+                new LinkPersistInfo(reloadButton)
+            });
 
             layout.Dock = DockStyle.Fill;
             layout.Root = root;
-            layout.Controls.AddRange(new Control[] { departmentEdit, storageEdit, areaGrid, stockGrid });
+            layout.Controls.Add(areaGrid);
             root.EnableIndentsWithoutBorders = DefaultBoolean.True;
             root.GroupBordersVisible = false;
             root.Size = new Size(1200, 672);
-            root.Items.AddRange(new BaseLayoutItem[] { departmentItem, storageItem, areaItem, stockItem });
-            ConfigureLookup(departmentEdit, "Id", "請選擇部門");
-            departmentEdit.Properties.Columns.Add(new LookUpColumnInfo("Id", "代碼", 80));
-            departmentEdit.Properties.Columns.Add(new LookUpColumnInfo("DisplayName", "部門", 220));
-            ConfigureLookup(storageEdit, "Id", "請選擇倉庫");
-            storageEdit.Properties.Columns.Add(new LookUpColumnInfo("DisplayName", "倉庫", 140));
-            departmentEdit.EditValueChanged += FilterChanged;
-            storageEdit.EditValueChanged += FilterChanged;
-            ConfigureItem(departmentItem, departmentEdit, "部門", new Point(0, 0), new Size(590, 36));
-            ConfigureItem(storageItem, storageEdit, "倉庫", new Point(590, 0), new Size(590, 36));
-            ConfigureItem(areaItem, areaGrid, "區域", new Point(0, 36), new Size(260, 616));
-            ConfigureItem(stockItem, stockGrid, "區域庫存", new Point(260, 36), new Size(920, 616));
+            root.Items.AddRange(new BaseLayoutItem[] { areaItem });
+            areaItem.Control = areaGrid;
+            areaItem.Size = new Size(1180, 652);
+            areaItem.TextVisible = false;
 
             ConfigureGrid(areaGrid, areaView);
-            ConfigureGrid(stockGrid, stockView);
-            areaIdColumn.FieldName = "Id";
-            ConfigureColumn(areaNameColumn, "Name", "區域", 0, 160);
-            ConfigureColumn(areaStatusColumn, "Status", "狀態", 1, 65);
-            areaView.Columns.AddRange(new[] { areaIdColumn, areaNameColumn, areaStatusColumn });
-            areaView.FocusedRowChanged += AreaChanged;
+            ConfigureColumn(areaNameColumn, "Name", "區域名稱", 0, 280);
+            areaView.Columns.Add(areaNameColumn);
+            areaView.OptionsView.ShowAutoFilterRow = true;
             areaView.PopupMenuShowing += AreaMenuShowing;
-            ConfigureColumn(materialCodeColumn, "Code", "材料編號", 0, 130);
-            ConfigureColumn(materialNameColumn, "DisplayName", "品名規格", 1, 290);
-            ConfigureColumn(stockAreaColumn, "AreaName", "區域", 2, 125);
-            ConfigureColumn(unitColumn, "Unit", "單位", 3, 60);
-            ConfigureColumn(quantityColumn, "Quantity", "庫存量", 4, 95);
-            ConfigureColumn(locationColumn, "Location", "料位", 5, 100);
-            stockView.Columns.AddRange(new[] { materialCodeColumn, materialNameColumn, stockAreaColumn, unitColumn, quantityColumn, locationColumn });
-            stockView.OptionsView.ShowAutoFilterRow = true;
-            stockView.PopupMenuShowing += StockMenuShowing;
 
             Controls.Add(layout);
             Controls.AddRange(new Control[] { dockLeft, dockRight, dockBottom, dockTop });
@@ -147,6 +139,7 @@ namespace Winform4System.Forms.SpareParts
             Load += ViewLoaded;
             ((ISupportInitialize)root).EndInit();
             ((ISupportInitialize)layout).EndInit();
+            ((ISupportInitialize)departmentEditor).EndInit();
             ((ISupportInitialize)barManager).EndInit();
             ResumeLayout(false);
         }
@@ -160,27 +153,6 @@ namespace Winform4System.Forms.SpareParts
             button.ImageOptions.SvgImage = icon;
             button.ImageOptions.SvgImageSize = new Size(32, 32);
             button.ItemClick += handler;
-        }
-
-        private static void ConfigureLookup(LookUpEdit editor, string valueMember, string prompt)
-        {
-            editor.Properties.DisplayMember = "DisplayName";
-            editor.Properties.ValueMember = valueMember;
-            editor.Properties.NullText = prompt;
-            editor.Properties.Appearance.Font = new Font("Microsoft JhengHei UI", 14.25F);
-            editor.Properties.Appearance.Options.UseFont = true;
-            editor.Properties.AppearanceDropDown.Font = new Font("Microsoft JhengHei UI", 14.25F);
-            editor.Properties.AppearanceDropDown.Options.UseFont = true;
-        }
-
-        private static void ConfigureItem(LayoutControlItem item, Control control, string caption, Point position, Size size)
-        {
-            item.Control = control;
-            item.Text = caption;
-            item.AppearanceItemCaption.Font = new Font("Microsoft JhengHei UI", 14.25F);
-            item.AppearanceItemCaption.Options.UseFont = true;
-            item.Location = position;
-            item.Size = size;
         }
 
         private static void ConfigureGrid(GridControl grid, GridView view)

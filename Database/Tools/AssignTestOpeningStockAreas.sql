@@ -46,7 +46,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM test_opening_area_rows WHERE current_area_id IS NOT NULL) THEN
         SELECT count(*) INTO verified_rows
         FROM test_opening_area_rows r JOIN public."sparepart_Area" a ON a."Id" = r.current_area_id
-        WHERE a."DepartmentId" = target_department AND a."StorageId" = 2 AND a."Name" = r.name;
+        WHERE a."DepartmentId" = target_department AND a."Name" = r.name;
         IF verified_rows = 53 THEN
             RETURN;
         END IF;
@@ -55,20 +55,21 @@ BEGIN
 
     IF EXISTS (SELECT 1 FROM test_opening_area_rows WHERE quantity IS DISTINCT FROM warehouse_quantity OR quantity <= 0)
         OR EXISTS (
-            SELECT 1 FROM test_opening_area_rows r JOIN public."sparepart_AreaStock" s ON s."MaterialId" = r.material_id
-            JOIN public."sparepart_Area" a ON a."Id" = s."AreaId" WHERE a."StorageId" = 2 AND s."Quantity" <> 0
+            SELECT 1 FROM test_opening_area_rows r
+            JOIN public."sparepart_AreaStock" s ON s."MaterialId" = r.material_id
+            WHERE s."StorageId" = 2 AND s."Quantity" <> 0
         ) THEN
         RAISE EXCEPTION 'Warehouse stock changed or was already allocated';
     END IF;
 
-    INSERT INTO public."sparepart_Area" ("DepartmentId", "StorageId", "Name")
-    SELECT DISTINCT target_department, 2, name FROM test_opening_area_rows
+    INSERT INTO public."sparepart_Area" ("DepartmentId", "Name")
+    SELECT DISTINCT target_department, name FROM test_opening_area_rows
     ON CONFLICT DO NOTHING;
 
-    INSERT INTO public."sparepart_AreaStock" ("MaterialId", "AreaId", "Quantity")
-    SELECT r.material_id, a."Id", r.quantity
+    INSERT INTO public."sparepart_AreaStock" ("MaterialId", "AreaId", "StorageId", "Quantity")
+    SELECT r.material_id, a."Id", 2, r.quantity
     FROM test_opening_area_rows r
-    JOIN public."sparepart_Area" a ON a."DepartmentId" = target_department AND a."StorageId" = 2
+    JOIN public."sparepart_Area" a ON a."DepartmentId" = target_department
         AND a."Name" = r.name AND a."IsActive";
     GET DIAGNOSTICS verified_rows = ROW_COUNT;
     IF verified_rows <> 53 THEN
@@ -77,7 +78,7 @@ BEGIN
 
     UPDATE public."sparepart_Transaction" t SET "AreaId" = a."Id", "AreaAfterQuantity" = r.quantity
     FROM test_opening_area_rows r
-    JOIN public."sparepart_Area" a ON a."DepartmentId" = target_department AND a."StorageId" = 2 AND a."Name" = r.name
+    JOIN public."sparepart_Area" a ON a."DepartmentId" = target_department AND a."Name" = r.name
     WHERE t."Id" = r.transaction_id;
 END
 $seed$;

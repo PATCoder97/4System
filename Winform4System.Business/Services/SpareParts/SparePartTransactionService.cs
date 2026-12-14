@@ -192,12 +192,10 @@ namespace Winform4System.Business.Services.SpareParts
             double warehouseQuantity = item.StorageId == 1
                 ? material.QuantityInMachine
                 : material.QuantityInStorage;
-            var warehouseAreaIds = context.Areas.Where(area => area.StorageId == item.StorageId)
-                .Select(area => area.Id).ToList();
             context.AreaStocks.Where(stock => stock.MaterialId == material.Id
-                && warehouseAreaIds.Contains(stock.AreaId)).Load();
+                && stock.StorageId == item.StorageId).Load();
             var balances = context.AreaStocks.Local.Where(stock => stock.MaterialId == material.Id
-                && warehouseAreaIds.Contains(stock.AreaId)).ToList();
+                && stock.StorageId == item.StorageId).ToList();
             var areaStock = balances.SingleOrDefault(stock => stock.AreaId == item.AreaId);
             if (item.AreaId.HasValue || item.TransferGroupId.HasValue)
                 SparePartAreaService.DemandDepartment(context, material.IdDept);
@@ -205,11 +203,11 @@ namespace Winform4System.Business.Services.SpareParts
             {
                 bool validArea = (from area in context.Areas
                                   join department in context.Departments on (int?)area.DepartmentId equals department.IdChild
-                                  where area.Id == item.AreaId.Value && area.StorageId == item.StorageId
-                                      && area.IsActive && department.Id == material.IdDept && department.IsActive
+                                  where area.Id == item.AreaId.Value && area.IsActive
+                                      && department.Id == material.IdDept && department.IsActive
                                   select area.Id).Any();
                 if (!validArea)
-                    throw new InvalidOperationException("區域與物料部門或倉庫不符，或區域已停用。");
+                    throw new InvalidOperationException("區域與物料部門不符，或區域已停用。");
             }
 
             double previousQuantity = item.AreaId.HasValue ? areaStock?.Quantity ?? 0 : warehouseQuantity;
@@ -258,7 +256,10 @@ namespace Winform4System.Business.Services.SpareParts
             {
                 if (areaStock == null)
                 {
-                    areaStock = new SparePartAreaStock { MaterialId = material.Id, AreaId = item.AreaId.Value };
+                    areaStock = new SparePartAreaStock
+                    {
+                        MaterialId = material.Id, AreaId = item.AreaId.Value, StorageId = item.StorageId
+                    };
                     context.AreaStocks.Add(areaStock);
                 }
                 areaStock.Quantity = updatedQuantity;

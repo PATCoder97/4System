@@ -6,9 +6,9 @@ WinForms .NET Framework 4.8, DevExpress, EF6 và PostgreSQL. Giao diện dùng t
 
 ## Thiết kế
 
-1. Thêm danh mục khu theo bộ phận và kho, số dư theo mã vật tư và khu, trường khu vực cho giao dịch.
+1. Dùng chung danh mục khu theo bộ phận. Lưu số dư theo mã vật tư, kho và khu, đồng thời giữ khu vực trên giao dịch.
 2. Dùng luồng giao dịch tập trung để ghi số dư khu và tổng kho trong cùng transaction. Tồn chưa phân khu được tính từ hiệu giữa tổng kho và tổng đã phân khu.
-3. Thêm tab 區域管理 với bộ lọc bộ phận, kho, khu vực, danh mục và nghiệp vụ khu. Lịch sử chung hiển thị tên khu.
+3. Quản trị danh mục tại 區域管理. Lọc và thao tác tồn theo khu tại 備品資料. Lịch sử chung hiển thị tên khu và kho.
 4. Tách migration schema khỏi bước nạp dữ liệu test. Đối chiếu dữ liệu trước khi gắn khu cho 53 giao dịch đầu kỳ.
 
 ## Kiểm chứng

@@ -59,6 +59,9 @@ namespace Winform4System.Forms.SpareParts
         BindingSource sourceBases = new BindingSource();
         string idDept2word = SparePartConfiguration.idDept2word;
         string deptGetData = "";
+        private readonly SparePartAreaService areaService = new SparePartAreaService();
+        private bool updatingAreaFilter;
+        private int? SelectedAreaId => (barAreaFilter.EditValue as AreaFilterChoice)?.Id;
 
         List<SparePartUser> users = new List<SparePartUser>();
         List<SparePartUnit> units;
@@ -543,7 +546,8 @@ namespace Winform4System.Forms.SpareParts
             var transactionForm = new SparePartTransactionForm
             {
                 eventInfo = eventInfo,
-                idMaterial = material.Id
+                idMaterial = material.Id,
+                PreferredAreaId = SelectedAreaId
             };
 
             transactionForm.ShowDialog();
@@ -657,6 +661,15 @@ namespace Winform4System.Forms.SpareParts
 
                 deptGetData = string.IsNullOrWhiteSpace(barCbbDept.EditValue?.ToString())
                    ? "NoDept" : barCbbDept.EditValue.ToString().Split(' ')[0];
+                DepartmentAreas departmentAreas = deptGetData == "NoDept"
+                    ? new DepartmentAreas() : areaService.GetDepartmentAreas(deptGetData);
+                UpdateAreaFilter(departmentAreas.Options);
+                int? areaId = SelectedAreaId;
+                var stockByMaterial = departmentAreas.Stock
+                    .Where(stock => !areaId.HasValue || stock.AreaId == areaId.Value)
+                    .ToLookup(stock => stock.MaterialId);
+                gridColumn14.Caption = areaId.HasValue ? "區域課庫數量" : "課庫數量";
+                gridColumn15.Caption = areaId.HasValue ? "區域機邊庫數量" : "機邊庫數量";
                 storages = SparePartStorageService.Instance.GetList();
                 users = SparePartUserService.Instance.GetList();
                 units = SparePartUnitService.Instance.GetList();
@@ -670,7 +683,7 @@ namespace Winform4System.Forms.SpareParts
                 var materialsById = materials.ToDictionary(r => r.Id);
 
                 var displayData = materials
-                    .Where(r => !materialsRechecking.Contains(r.Id))
+                    .Where(r => !materialsRechecking.Contains(r.Id) && (!areaId.HasValue || stockByMaterial.Contains(r.Id)))
                     .Select(x =>
                     {
                         var userMngr = users.FirstOrDefault(u => u.Id == x.IdManager);
@@ -681,9 +694,20 @@ namespace Winform4System.Forms.SpareParts
                             materialsById.TryGetValue(x.ReplacementMaterialId.Value, out replacementMaterial);
                         }
 
+                        var allocations = stockByMaterial[x.Id];
+                        double machineAllocation = allocations.Where(stock => stock.StorageId == 1).Sum(stock => stock.Quantity);
+                        double storageAllocation = allocations.Where(stock => stock.StorageId == 2).Sum(stock => stock.Quantity);
+                        var names = allocations.Select(stock => stock.AreaName).Distinct().OrderBy(name => name).ToList();
+                        if (!areaId.HasValue && (x.QuantityInMachine - machineAllocation > 0.000000001
+                            || x.QuantityInStorage - storageAllocation > 0.000000001))
+                            names.Add("未分區");
+
                         return new
                         {
                             data = x,
+                            AreaNames = string.Join("、", names),
+                            StorageQuantity = areaId.HasValue ? storageAllocation : x.QuantityInStorage,
+                            MachineQuantity = areaId.HasValue ? machineAllocation : x.QuantityInMachine,
                             Unit = units.FirstOrDefault(u => u.Id == x.IdUnit)?.DisplayName,
                             Status = x.IsDisable == true ? "停用" : "啟用",
                             ReplacementMaterialCode = replacementMaterial?.Code ?? string.Empty,
@@ -704,6 +728,42 @@ namespace Winform4System.Forms.SpareParts
 
                 helper.LoadViewInfo();
             }
+        }
+
+        private void UpdateAreaFilter(List<DepartmentAreaOption> areas)
+        {
+            int? selectedId = SelectedAreaId;
+            updatingAreaFilter = true;
+            try
+            {
+                var allAreas = new AreaFilterChoice(null, "全部區域");
+                var choices = areas.Select(area => new AreaFilterChoice(area.Id,
+                    area.DepartmentCode == deptGetData ? area.Name : $"{area.DepartmentCode} {area.Name}")).ToList();
+                areaFilterEditor.Items.Clear();
+                areaFilterEditor.Items.Add(new ComboBoxItem { Value = allAreas });
+                areaFilterEditor.Items.AddRange(choices.Select(choice => new ComboBoxItem { Value = choice }).ToArray());
+                barAreaFilter.EditValue = choices.FirstOrDefault(choice => choice.Id == selectedId) ?? allAreas;
+            }
+            finally { updatingAreaFilter = false; }
+        }
+
+        private void AreaFilterChanged(object sender, EventArgs e)
+        {
+            if (!updatingAreaFilter)
+                LoadData();
+        }
+
+        private sealed class AreaFilterChoice
+        {
+            public AreaFilterChoice(int? id, string name)
+            {
+                Id = id;
+                Name = name;
+            }
+
+            public int? Id { get; }
+            private string Name { get; }
+            public override string ToString() => Name;
         }
 
         private void SparePartMaterialView_Load(object sender, EventArgs e)

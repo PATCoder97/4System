@@ -280,14 +280,14 @@ namespace Winform4System.Forms.SpareParts
                 case "領用":
                     cbbStorageFrom.Enabled = true;
                     cbbStorageTo.Enabled = false;
-                    if (PreferredStorageId.HasValue)
-                        cbbStorageFrom.EditValue = GetInitialPosition(PreferredStorageId.Value);
+                    if (PreferredAreaId.HasValue || PreferredStorageId.HasValue)
+                        cbbStorageFrom.EditValue = GetInitialSourcePosition();
 
                     break;
 
                 case "轉庫":
 
-                    cbbStorageFrom.EditValue = GetInitialPosition(2);
+                    cbbStorageFrom.EditValue = GetInitialSourcePosition();
                     cbbStorageTo.Enabled = true;
                     cbbStorageFrom.Enabled = true;
                     break;
@@ -362,6 +362,18 @@ namespace Winform4System.Forms.SpareParts
             int storageId = eventInfo == "收貨" ? 2 : PreferredStorageId ?? defaultStorageId;
             return (positions.FirstOrDefault(position => position.StorageId == storageId && position.AreaId == PreferredAreaId)
                 ?? positions.FirstOrDefault(position => position.StorageId == storageId && !position.AreaId.HasValue))?.Key;
+        }
+
+        private string GetInitialSourcePosition()
+        {
+            if (PreferredAreaId.HasValue && !PreferredStorageId.HasValue)
+            {
+                var stocked = positions.Where(position => position.AreaId == PreferredAreaId && position.Quantity > 0)
+                    .OrderByDescending(position => position.StorageId).FirstOrDefault();
+                if (stocked != null)
+                    return stocked.Key;
+            }
+            return GetInitialPosition(2);
         }
 
         private void btnConfirm_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)

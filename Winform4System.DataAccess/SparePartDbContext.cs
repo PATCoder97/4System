@@ -63,7 +63,7 @@ namespace Winform4System.DataAccess
             modelBuilder.Entity<SparePartUnit>().ToTable("sparepart_Unit");
             modelBuilder.Entity<SparePartStorage>().ToTable("sparepart_Storage");
             modelBuilder.Entity<SparePartArea>().ToTable("sparepart_Area");
-            modelBuilder.Entity<SparePartAreaStock>().HasKey(item => new { item.MaterialId, item.AreaId }).ToTable("sparepart_AreaStock");
+            modelBuilder.Entity<SparePartAreaStock>().HasKey(item => new { item.MaterialId, item.AreaId, item.StorageId }).ToTable("sparepart_AreaStock");
             modelBuilder.Entity<SparePartMaterial>().ToTable("sparepart_Material");
             modelBuilder.Entity<SparePartMachine>().ToTable("sparepart_Machine");
             modelBuilder.Entity<SparePartMachineMaterial>().ToTable("sparepart_MachineMaterial");
