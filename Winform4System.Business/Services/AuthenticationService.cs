@@ -9,7 +9,7 @@ namespace Winform4System.Business.Services
 {
     public sealed class AuthenticationService : IAuthenticationService
     {
-        private static readonly Regex UserIdPattern = new Regex(@"^VNW\d{7}$", RegexOptions.CultureInvariant);
+        private static readonly Regex UserIdPattern = new Regex(@"\AVNW[0-9]{7}\z", RegexOptions.CultureInvariant);
 
         private readonly IUserAccountRepository _repository;
         private readonly IDomainCredentialValidator _domainCredentialValidator;
@@ -30,14 +30,20 @@ namespace Winform4System.Business.Services
             if (normalizedUserId.Length == 0 || string.IsNullOrEmpty(password))
                 return AuthenticationResult.Failure(AuthenticationFailureReason.MissingCredentials);
 
-            UserAccountRecord account = UserIdPattern.IsMatch(normalizedUserId)
+            bool isEmployeeCode = UserIdPattern.IsMatch(normalizedUserId);
+            UserAccountRecord account = isEmployeeCode
                 ? _repository.FindByUserId(normalizedUserId)
                 : null;
             if (account != null && account.LockoutEndUtc.HasValue && account.LockoutEndUtc.Value > DateTime.UtcNow)
                 return AuthenticationResult.Failure(AuthenticationFailureReason.LockedOut);
 
-            DomainCredentialValidationResult domainResult = _domainCredentialValidator.Validate(normalizedUserId, password);
+            bool needsProfile = isEmployeeCode && (account == null || (account.IsActive && !account.HasEmployeeProfile));
+            DomainCredentialValidationResult domainResult = _domainCredentialValidator.Validate(
+                normalizedUserId, password, needsProfile, out DomainEmployeeDetails employeeDetails);
             bool validatedByDomain = domainResult == DomainCredentialValidationResult.Valid;
+            if (needsProfile && validatedByDomain && (account == null || employeeDetails != null))
+                account = _repository.ProvisionDomainAccount(normalizedUserId, employeeDetails?.DisplayName,
+                    employeeDetails?.DepartmentCode, employeeDetails?.DepartmentName, employeeDetails?.JobTitleName);
             bool validatedByCache = domainResult == DomainCredentialValidationResult.Unavailable
                 && account != null
                 && account.IsActive

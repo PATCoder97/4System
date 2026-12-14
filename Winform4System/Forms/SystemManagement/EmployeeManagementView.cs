@@ -65,7 +65,8 @@ namespace Winform4System.Forms.SystemManagement
             _editItem.BeginGroup = e.Menu.Items.Count > 0;
             _deactivateItem.BeginGroup = true;
             EmployeeListItem selected = GetSelected();
-            _deactivateItem.Enabled = selected?.EmploymentStatus != 0;
+            _editItem.Caption = selected?.EmployeeProfileId.HasValue == true ? "編輯人員" : "補建人員資料";
+            _deactivateItem.Enabled = selected?.EmployeeProfileId.HasValue == true && selected.EmploymentStatus != 0;
             _accountStatusItem.BeginGroup = true;
             _accountStatusItem.Caption = selected?.IsAccountActive == true ? "停用登入帳號" : "啟用登入帳號";
             _accountStatusItem.ImageOptions.SvgImage = selected?.IsAccountActive == true ? SvgIconCatalog.Disabled : SvgIconCatalog.Confirm;

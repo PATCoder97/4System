@@ -26,6 +26,13 @@ namespace Winform4System.Forms.SystemManagement
         {
             if (_source == null) { cbbEmploymentStatus.SelectedIndex = 1; chkAccountActive.Checked = true; Text = "新增人員"; return; }
             txbUserId.Text = _source.UserId; txbUserId.ReadOnly = true; txbDisplayNameTW.Text = _source.DisplayNameTW; txbDisplayNameVN.Text = _source.DisplayNameVN; cbbDepartment.EditValue = _source.DepartmentId; cbbJobTitle.EditValue = _source.JobTitleId; txbEmail.Text = _source.WorkEmail; txbPhone.Text = _source.WorkPhone; dateHire.EditValue = _source.HireDate; cbbEmploymentStatus.SelectedIndex = _source.EmploymentStatus; chkAccountActive.Checked = _source.IsAccountActive; Text = "編輯人員";
+            if (!_source.EmployeeProfileId.HasValue)
+            {
+                cbbDepartment.EditValue = null;
+                cbbEmploymentStatus.SelectedIndex = 1;
+                chkAccountActive.Enabled = false;
+                Text = "補建人員資料";
+            }
         }
 
         private void btnCancel_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e) { DialogResult = DialogResult.Cancel; Close(); }
@@ -34,7 +41,9 @@ namespace Winform4System.Forms.SystemManagement
             try
             {
                 Value = new EmployeeEditModel { EmployeeProfileId = _source?.EmployeeProfileId, UserId = txbUserId.Text, DisplayNameTW = txbDisplayNameTW.Text, DisplayNameVN = txbDisplayNameVN.Text, DepartmentId = cbbDepartment.EditValue == null ? 0 : Convert.ToInt32(cbbDepartment.EditValue), JobTitleId = cbbJobTitle.EditValue == null ? (int?)null : Convert.ToInt32(cbbJobTitle.EditValue), WorkEmail = txbEmail.Text, WorkPhone = txbPhone.Text, HireDate = dateHire.EditValue as DateTime?, EmploymentStatus = (byte)Math.Max(0, cbbEmploymentStatus.SelectedIndex), IsAccountActive = chkAccountActive.Checked, EmployeeRowVersion = _source?.EmployeeRowVersion, AccountRowVersion = _source?.AccountRowVersion };
-                if (string.IsNullOrWhiteSpace(Value.UserId) || string.IsNullOrWhiteSpace(Value.DisplayNameVN) || Value.DepartmentId <= 0) throw new InvalidOperationException("請填寫人員編號、越文姓名及部門。");
+                if (string.IsNullOrWhiteSpace(Value.UserId) || Value.DepartmentId <= 0
+                    || (string.IsNullOrWhiteSpace(Value.DisplayNameVN) && string.IsNullOrWhiteSpace(Value.DisplayNameTW)))
+                    throw new InvalidOperationException("請填寫人員編號、部門及至少一種姓名。");
                 DialogResult = DialogResult.OK; Close();
             }
             catch (Exception ex) { XtraMessageBox.Show(ex.Message, "資料不完整", MessageBoxButtons.OK, MessageBoxIcon.Warning); }

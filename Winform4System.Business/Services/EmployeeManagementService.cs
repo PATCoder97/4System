@@ -26,7 +26,7 @@ namespace Winform4System.Business.Services
             CurrentAuthorization.Demand("SYSTEM.USER.VIEW");
             using (var context = new Winform4SystemDbContext(_connectionString))
             {
-                return (from employee in context.EmployeeProfiles.AsNoTracking()
+                var employees = (from employee in context.EmployeeProfiles.AsNoTracking()
                         join department in context.Departments.AsNoTracking() on employee.DepartmentId equals department.DepartmentId
                         join jobTitle in context.JobTitles.AsNoTracking() on employee.JobTitleId equals (int?)jobTitle.JobTitleId into jobTitles
                         from jobTitle in jobTitles.DefaultIfEmpty()
@@ -55,6 +55,22 @@ namespace Winform4System.Business.Services
                             EmployeeRowVersion = employee.RowVersion,
                             AccountRowVersion = account == null ? null : account.RowVersion
                         }).ToList();
+                var accountsWithoutProfiles = context.UserAccounts.AsNoTracking()
+                    .Where(account => !account.EmployeeProfileId.HasValue)
+                    .Select(account => new EmployeeListItem
+                    {
+                        UserId = account.UserId,
+                        DepartmentName = "未設定部門",
+                        HasAccount = true,
+                        IsAccountActive = account.IsActive,
+                        FailedLoginCount = account.FailedLoginCount,
+                        LockoutEndUtc = account.LockoutEndUtc,
+                        LastLoginAt = account.LastLoginAt,
+                        AccountRowVersion = account.RowVersion
+                    }).ToList();
+                var listedUserIds = new HashSet<string>(employees.Select(employee => employee.UserId));
+                return employees.Concat(accountsWithoutProfiles.Where(account => !listedUserIds.Contains(account.UserId)))
+                    .OrderBy(employee => employee.UserId).ToList();
             }
         }
 
@@ -95,12 +111,14 @@ namespace Winform4System.Business.Services
                     : null;
                 bool isNew = employee == null;
                 var existingAccount = context.UserAccounts.FirstOrDefault(x => x.UserId == userId);
+                bool linkExistingAccount = isNew && existingAccount != null && !existingAccount.EmployeeProfileId.HasValue;
                 var before = isNew ? null : CreateAuditSnapshot(employee, existingAccount);
                 if (model.EmployeeProfileId.HasValue && employee == null)
                     throw new InvalidOperationException("找不到需要更新的人員資料。");
                 if (employee != null && !RowVersionMatches(employee.RowVersion, model.EmployeeRowVersion))
                     throw new InvalidOperationException("此人員資料已由其他使用者更新，請重新載入後再試。");
-                if (existingAccount != null && !RowVersionMatches(existingAccount.RowVersion, model.AccountRowVersion))
+                if (existingAccount != null && (!linkExistingAccount || model.AccountRowVersion != null)
+                    && !RowVersionMatches(existingAccount.RowVersion, model.AccountRowVersion))
                     throw new InvalidOperationException("此登入帳號已由其他使用者更新，請重新載入後再試。");
                 if (employee == null)
                 {
@@ -115,7 +133,7 @@ namespace Winform4System.Business.Services
                 }
 
                 employee.DisplayNameTW = Normalize(model.DisplayNameTW);
-                employee.DisplayNameVN = model.DisplayNameVN.Trim();
+                employee.DisplayNameVN = model.DisplayNameVN?.Trim() ?? string.Empty;
                 employee.DepartmentId = model.DepartmentId;
                 employee.JobTitleId = model.JobTitleId;
                 employee.WorkEmail = Normalize(model.WorkEmail);
@@ -138,9 +156,12 @@ namespace Winform4System.Business.Services
                     context.UserAccounts.Add(account);
                 }
                 account.EmployeeProfileId = employee.EmployeeProfileId;
-                if (!model.IsAccountActive) EnsureCanDisableAccount(context, userId);
-                if (account.IsActive != model.IsAccountActive) account.SecurityStamp = Guid.NewGuid();
-                account.IsActive = model.IsAccountActive;
+                if (!linkExistingAccount)
+                {
+                    if (!model.IsAccountActive) EnsureCanDisableAccount(context, userId);
+                    if (account.IsActive != model.IsAccountActive) account.SecurityStamp = Guid.NewGuid();
+                    account.IsActive = model.IsAccountActive;
+                }
                 account.UpdatedAt = DateTime.UtcNow;
                 context.AuditLogs.Add(new AuditLog
                 {
@@ -260,7 +281,8 @@ namespace Winform4System.Business.Services
             if (model == null) throw new ArgumentNullException(nameof(model));
             model.UserId = (model.UserId ?? string.Empty).Trim().ToUpperInvariant();
             if (!UserIdPattern.IsMatch(model.UserId)) throw new InvalidOperationException("人員編號必須為 VNW 加上 7 位數字。");
-            if (string.IsNullOrWhiteSpace(model.DisplayNameVN)) throw new InvalidOperationException("請輸入越文姓名。");
+            if (string.IsNullOrWhiteSpace(model.DisplayNameVN) && string.IsNullOrWhiteSpace(model.DisplayNameTW))
+                throw new InvalidOperationException("請至少輸入中文或越文姓名。");
             if (model.DepartmentId <= 0) throw new InvalidOperationException("請選擇部門。");
             if (model.EmploymentStatus > 3) throw new InvalidOperationException("任職狀態無效。");
         }
@@ -330,7 +352,7 @@ namespace Winform4System.Business.Services
 
     public sealed class EmployeeListItem
     {
-        public long EmployeeProfileId { get; set; }
+        public long? EmployeeProfileId { get; set; }
         public string UserId { get; set; }
         public string DisplayNameTW { get; set; }
         public string DisplayNameVN { get; set; }
@@ -353,6 +375,7 @@ namespace Winform4System.Business.Services
         {
             get
             {
+                if (!EmployeeProfileId.HasValue) return "未建立人員資料";
                 switch (EmploymentStatus)
                 {
                     case 0: return "停職";

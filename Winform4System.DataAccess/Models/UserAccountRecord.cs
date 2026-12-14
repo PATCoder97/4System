@@ -9,6 +9,7 @@ namespace Winform4System.DataAccess.Models
         public DateTime? LastDomainValidatedAt { get; set; }
         public Guid SecurityStamp { get; set; }
         public bool IsActive { get; set; }
+        public bool HasEmployeeProfile { get; set; }
         public DateTime? LockoutEndUtc { get; set; }
         public string DisplayNameTW { get; set; }
         public string DisplayNameVN { get; set; }

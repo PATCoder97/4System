@@ -16,7 +16,7 @@ namespace Winform4System.DataAccess.Entities
         [StringLength(100)]
         public string DisplayNameTW { get; set; }
 
-        [Required, StringLength(200)]
+        [Required(AllowEmptyStrings = true), StringLength(200)]
         public string DisplayNameVN { get; set; }
 
         public int DepartmentId { get; set; }

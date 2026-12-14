@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
+using System.Data.Entity.Infrastructure;
 using System.Linq;
+using System.Text.RegularExpressions;
+using Npgsql;
 using Winform4System.DataAccess.Configuration;
 using Winform4System.DataAccess.Entities;
 using Winform4System.DataAccess.Models;
@@ -48,6 +52,7 @@ namespace Winform4System.DataAccess.Repositories
                          user.LastDomainValidatedAt,
                          user.SecurityStamp,
                          user.IsActive,
+                         user.EmployeeProfileId,
                          user.LockoutEndUtc,
                          DisplayNameTW = employee == null ? null : employee.DisplayNameTW,
                          DisplayNameVN = employee == null ? null : employee.DisplayNameVN,
@@ -109,6 +114,7 @@ namespace Winform4System.DataAccess.Repositories
                     LastDomainValidatedAt = accountData.LastDomainValidatedAt,
                     SecurityStamp = accountData.SecurityStamp,
                     IsActive = accountData.IsActive,
+                    HasEmployeeProfile = accountData.EmployeeProfileId.HasValue,
                     LockoutEndUtc = accountData.LockoutEndUtc.HasValue
                         ? DateTime.SpecifyKind(accountData.LockoutEndUtc.Value, DateTimeKind.Utc)
                         : (DateTime?)null,
@@ -120,6 +126,129 @@ namespace Winform4System.DataAccess.Repositories
                     PermissionCodes = permissionCodes
                 };
             }
+        }
+
+        public UserAccountRecord ProvisionDomainAccount(string userId, string displayName, string departmentCode,
+            string departmentName, string jobTitleName)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    using (var context = CreateContext())
+                    using (var transaction = context.Database.BeginTransaction())
+                    {
+                        var account = context.UserAccounts.SingleOrDefault(item => item.UserId == userId);
+                        DateTime utcNow = DateTime.UtcNow;
+                        if (account == null || (account.IsActive && !account.EmployeeProfileId.HasValue
+                            && (!account.LockoutEndUtc.HasValue || account.LockoutEndUtc.Value <= utcNow)))
+                        {
+                            var employee = context.EmployeeProfiles.SingleOrDefault(profile => profile.EmployeeCode == userId);
+                            if (employee != null && (employee.EmploymentStatus != 1
+                                || context.UserAccounts.Any(item => item.EmployeeProfileId == employee.EmployeeProfileId)))
+                                return account == null ? null : FindByUserId(userId);
+
+                            if (employee == null)
+                            {
+                                employee = CreateDomainEmployee(context, userId, displayName, departmentCode,
+                                    departmentName, jobTitleName, utcNow);
+                            }
+
+                            if (account == null)
+                            {
+                                account = new UserAccount { UserId = userId, IsActive = true,
+                                    SecurityStamp = Guid.NewGuid(), CreatedAt = utcNow };
+                                context.UserAccounts.Add(account);
+                                context.AuditLogs.Add(CreateAuditLog(userId, userId, "AUTH.ACCOUNT.PROVISIONED",
+                                    "已於首次網域登入時建立帳號。"));
+                            }
+                            if (employee != null)
+                            {
+                                account.EmployeeProfileId = employee.EmployeeProfileId;
+                                account.UpdatedAt = utcNow;
+                                context.AuditLogs.Add(CreateAuditLog(userId, userId, "AUTH.EMPLOYEE.LINKED",
+                                    "已於網域登入時連結人員資料。"));
+                            }
+                            context.SaveChanges();
+                        }
+                        transaction.Commit();
+                    }
+                    return FindByUserId(userId);
+                }
+                catch (DbUpdateException ex) when (attempt < 3
+                    && (ex is DbUpdateConcurrencyException
+                        || (ex.GetBaseException() is PostgresException postgres
+                            && postgres.SqlState == PostgresErrorCodes.UniqueViolation)))
+                {
+                    // Re-read if another login or an administrator saved the same account or profile.
+                }
+            }
+        }
+
+        private static EmployeeProfile CreateDomainEmployee(Winform4SystemDbContext context, string userId,
+            string displayName, string departmentCode, string departmentName, string jobTitleName, DateTime utcNow)
+        {
+            if (string.IsNullOrWhiteSpace(displayName))
+                return null;
+
+            bool isChineseName = Regex.IsMatch(displayName, @"[\u3400-\u9FFF]");
+            if (displayName.Length > (isChineseName ? 100 : 200))
+                return null;
+
+            string code = departmentCode?.Trim().ToUpperInvariant() ?? string.Empty;
+            if (!Regex.IsMatch(code, @"\A[A-Z0-9._-]{1,30}\z"))
+                return null;
+
+            var department = context.Departments.SingleOrDefault(item => item.DepartmentCode == code);
+            if (department == null)
+            {
+                if (string.IsNullOrWhiteSpace(departmentName) || departmentName.Length > 200)
+                    return null;
+
+                department = new Department { DepartmentCode = code, DepartmentName = departmentName,
+                    IsActive = true, UpdatedAt = utcNow };
+                context.Departments.Add(department);
+            }
+            else if (!department.IsActive)
+                return null;
+
+            JobTitle jobTitle = FindOrCreateDomainJobTitle(context, jobTitleName, utcNow);
+            context.SaveChanges();
+            var employee = new EmployeeProfile
+            {
+                EmployeeCode = userId,
+                DisplayNameTW = isChineseName ? displayName : null,
+                DisplayNameVN = isChineseName ? string.Empty : displayName,
+                DepartmentId = department.DepartmentId,
+                JobTitleId = jobTitle?.JobTitleId,
+                EmploymentStatus = 1,
+                UpdatedAt = utcNow
+            };
+            context.EmployeeProfiles.Add(employee);
+            context.SaveChanges();
+            return employee;
+        }
+
+        private static JobTitle FindOrCreateDomainJobTitle(Winform4SystemDbContext context, string name, DateTime utcNow)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 200)
+                return null;
+
+            var existing = context.JobTitles.Where(item => item.JobTitleName == name)
+                .OrderByDescending(item => item.IsActive).ThenBy(item => item.JobTitleId).FirstOrDefault();
+            if (existing != null)
+                return existing;
+
+            const string digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            var usedCodes = new HashSet<string>(context.JobTitles.Where(item => item.JobTitleCode.StartsWith("AD"))
+                .Select(item => item.JobTitleCode), StringComparer.OrdinalIgnoreCase);
+            string code = Enumerable.Range(1, digits.Length * digits.Length - 1)
+                .Select(index => "AD" + digits[index / digits.Length] + digits[index % digits.Length])
+                .FirstOrDefault(candidate => !usedCodes.Contains(candidate));
+            var jobTitle = new JobTitle { JobTitleCode = code ?? "AD" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant(),
+                JobTitleName = name, IsActive = true, UpdatedAt = utcNow };
+            context.JobTitles.Add(jobTitle);
+            return jobTitle;
         }
 
         public DateTime? RecordFailedLogin(string userId, int maximumAttempts, int lockoutMinutes)
