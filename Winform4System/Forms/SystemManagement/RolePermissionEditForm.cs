@@ -23,7 +23,7 @@ namespace Winform4System.Forms.SystemManagement
             tabGroups.Text = "受影響群組（" + detail.Groups.Count + "）";
             tabUsers.Text = "受影響人員（" + detail.Users.Count + "）";
             if (source == null) { Text = "新增角色"; return; }
-            Text = "編輯角色與權限"; txbCode.Text = source.RoleCode; txbCode.ReadOnly = true; txbName.Text = source.RoleName; memoDescription.Text = source.Description; lblSystemRole.Text = source.IsSystemRole ? "系統角色：是" : "系統角色：否";
+            Text = "編輯角色與權限"; txbCode.Text = source.RoleCode; txbCode.ReadOnly = true; txbName.Text = source.RoleName; txbDescription.EditValue = source.Description; lblSystemRole.Text = source.IsSystemRole ? "系統角色：是" : "系統角色：否";
         }
         private void treeMatrix_CustomNodeCellEdit(object sender, GetCustomNodeCellEditEventArgs e)
         {
@@ -53,7 +53,7 @@ namespace Winform4System.Forms.SystemManagement
             int affectedGroups = gridViewGroups.DataRowCount, affectedUsers = gridViewUsers.DataRowCount;
             string warning = $"確定要儲存角色及權限嗎？\n目前將影響 {affectedGroups} 個群組及 {affectedUsers} 位人員。";
             if (XtraMessageBox.Show(warning, "權限變更確認", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-            Value = new RoleEditModel { RoleId = _source?.RoleId, RoleCode = txbCode.Text, RoleName = txbName.Text, Description = memoDescription.Text, PermissionIds = rows.SelectMany(x => x.GetSelectedIds()).Distinct().ToList(), RowVersion = _source?.RowVersion };
+            Value = new RoleEditModel { RoleId = _source?.RoleId, RoleCode = txbCode.Text, RoleName = txbName.Text, Description = txbDescription.EditValue as string, PermissionIds = rows.SelectMany(x => x.GetSelectedIds()).Distinct().ToList(), RowVersion = _source?.RowVersion };
             DialogResult = DialogResult.OK; Close();
         }
         private void btnCancel_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e) { DialogResult = DialogResult.Cancel; Close(); }

@@ -1,5 +1,7 @@
 using DevExpress.XtraTreeList;
 using DevExpress.XtraTreeList.Columns;
+using DevExpress.XtraLayout;
+using System.Windows.Forms;
 
 namespace Winform4System.Forms.SystemManagement
 {
@@ -18,9 +20,8 @@ namespace Winform4System.Forms.SystemManagement
         private DevExpress.XtraLayout.LayoutControl generalLayout, matrixLayout, groupsLayout, usersLayout;
         private DevExpress.XtraLayout.LayoutControlGroup generalRoot, matrixRoot, groupsRoot, usersRoot;
         private DevExpress.XtraLayout.LayoutControlItem layoutCode, layoutName, layoutSystem, layoutDescription, layoutMatrix, layoutGroups, layoutUsers;
-        private DevExpress.XtraEditors.TextEdit txbCode, txbName;
+        private DevExpress.XtraEditors.TextEdit txbCode, txbName, txbDescription;
         private DevExpress.XtraEditors.LabelControl lblSystemRole;
-        private DevExpress.XtraEditors.MemoEdit memoDescription;
         private TreeList treeMatrix;
         private DevExpress.XtraGrid.GridControl gridGroups, gridUsers;
         private DevExpress.XtraEditors.Repository.RepositoryItemCheckEdit permissionEditor;
@@ -44,7 +45,7 @@ namespace Winform4System.Forms.SystemManagement
             barManager = new DevExpress.XtraBars.BarManager(components); barTools = new DevExpress.XtraBars.Bar(); btnSave = new DevExpress.XtraBars.BarButtonItem(); btnCancel = new DevExpress.XtraBars.BarButtonItem(); barDockControlTop = new DevExpress.XtraBars.BarDockControl(); barDockControlBottom = new DevExpress.XtraBars.BarDockControl(); barDockControlLeft = new DevExpress.XtraBars.BarDockControl(); barDockControlRight = new DevExpress.XtraBars.BarDockControl();
             layoutControl = new DevExpress.XtraLayout.LayoutControl(); Root = new DevExpress.XtraLayout.LayoutControlGroup(); layoutTabs = new DevExpress.XtraLayout.LayoutControlItem(); layoutGeneral = new DevExpress.XtraLayout.LayoutControlItem(); tabControl = new DevExpress.XtraTab.XtraTabControl(); tabMatrix = new DevExpress.XtraTab.XtraTabPage(); tabGroups = new DevExpress.XtraTab.XtraTabPage(); tabUsers = new DevExpress.XtraTab.XtraTabPage();
             generalLayout = new DevExpress.XtraLayout.LayoutControl(); matrixLayout = new DevExpress.XtraLayout.LayoutControl(); groupsLayout = new DevExpress.XtraLayout.LayoutControl(); usersLayout = new DevExpress.XtraLayout.LayoutControl(); generalRoot = new DevExpress.XtraLayout.LayoutControlGroup(); matrixRoot = new DevExpress.XtraLayout.LayoutControlGroup(); groupsRoot = new DevExpress.XtraLayout.LayoutControlGroup(); usersRoot = new DevExpress.XtraLayout.LayoutControlGroup(); layoutCode = new DevExpress.XtraLayout.LayoutControlItem(); layoutName = new DevExpress.XtraLayout.LayoutControlItem(); layoutSystem = new DevExpress.XtraLayout.LayoutControlItem(); layoutDescription = new DevExpress.XtraLayout.LayoutControlItem(); layoutMatrix = new DevExpress.XtraLayout.LayoutControlItem(); layoutGroups = new DevExpress.XtraLayout.LayoutControlItem(); layoutUsers = new DevExpress.XtraLayout.LayoutControlItem();
-            txbCode = new DevExpress.XtraEditors.TextEdit(); txbName = new DevExpress.XtraEditors.TextEdit(); lblSystemRole = new DevExpress.XtraEditors.LabelControl(); memoDescription = new DevExpress.XtraEditors.MemoEdit(); gridGroups = new DevExpress.XtraGrid.GridControl(); gridUsers = new DevExpress.XtraGrid.GridControl(); gridViewGroups = new DevExpress.XtraGrid.Views.Grid.GridView(); gridViewUsers = new DevExpress.XtraGrid.Views.Grid.GridView();
+            txbCode = new DevExpress.XtraEditors.TextEdit(); txbName = new DevExpress.XtraEditors.TextEdit(); lblSystemRole = new DevExpress.XtraEditors.LabelControl(); txbDescription = new DevExpress.XtraEditors.TextEdit(); gridGroups = new DevExpress.XtraGrid.GridControl(); gridUsers = new DevExpress.XtraGrid.GridControl(); gridViewGroups = new DevExpress.XtraGrid.Views.Grid.GridView(); gridViewUsers = new DevExpress.XtraGrid.Views.Grid.GridView();
             colFunctionName = new TreeListColumn();
             colFunctionCode = new TreeListColumn();
             colAccess = new TreeListColumn();
@@ -70,8 +71,39 @@ namespace Winform4System.Forms.SystemManagement
             tabControl.AppearancePage.Header.Font = new System.Drawing.Font("Microsoft JhengHei UI", 14.25F); tabControl.AppearancePage.Header.ForeColor = System.Drawing.Color.Black; tabControl.AppearancePage.Header.Options.UseFont = true; tabControl.AppearancePage.Header.Options.UseForeColor = true; tabControl.AppearancePage.HeaderActive.Font = new System.Drawing.Font("Microsoft JhengHei UI", 14.25F, System.Drawing.FontStyle.Bold); tabControl.AppearancePage.HeaderActive.Options.UseFont = true; tabControl.Location = new System.Drawing.Point(12, 12); tabControl.SelectedTabPage = tabMatrix; tabControl.Size = new System.Drawing.Size(1176, 727); tabControl.TabPages.AddRange(new[] { tabMatrix, tabGroups, tabUsers });
             ConfigureTab(tabMatrix, matrixLayout, "權限矩陣", 1174, 686); ConfigureTab(tabGroups, groupsLayout, "受影響群組", 1174, 686); ConfigureTab(tabUsers, usersLayout, "受影響人員", 1174, 686);
 
-            generalLayout.Controls.AddRange(new System.Windows.Forms.Control[] { txbCode, txbName, lblSystemRole, memoDescription }); Editor(txbCode); Editor(txbName); Editor(memoDescription); lblSystemRole.Text = "系統角色：否"; lblSystemRole.Appearance.Font = new System.Drawing.Font("Microsoft JhengHei UI", 14.25F); lblSystemRole.Appearance.ForeColor = System.Drawing.Color.Black; lblSystemRole.Appearance.Options.UseFont = true; lblSystemRole.Appearance.Options.UseForeColor = true;
-            ConfigureLayout(generalLayout, generalRoot, 1174, 686); generalRoot.Items.AddRange(new DevExpress.XtraLayout.BaseLayoutItem[] { layoutCode, layoutName, layoutSystem, layoutDescription }); Item(layoutCode, txbCode, "角色代碼", 0, 0, 1154, 40); Item(layoutName, txbName, "角色名稱", 0, 40, 1154, 40); Item(layoutSystem, lblSystemRole, "", 0, 80, 1154, 40); Item(layoutDescription, memoDescription, "角色說明", 0, 120, 1154, 200);
+            generalLayout.Controls.AddRange(new Control[] { txbCode, txbName, lblSystemRole, txbDescription });
+            Editor(txbCode);
+            Editor(txbName);
+            Editor(txbDescription);
+            lblSystemRole.Text = "系統角色：否";
+            lblSystemRole.Appearance.Font = new System.Drawing.Font("Microsoft JhengHei UI", 14.25F);
+            lblSystemRole.Appearance.ForeColor = System.Drawing.Color.Black;
+            lblSystemRole.Appearance.Options.UseFont = true;
+            lblSystemRole.Appearance.Options.UseForeColor = true;
+
+            ConfigureLayout(generalLayout, generalRoot, 1076, 92);
+            generalRoot.LayoutMode = DevExpress.XtraLayout.Utils.LayoutMode.Table;
+            generalRoot.OptionsTableLayoutGroup.ColumnDefinitions.AddRange(new[]
+            {
+                new ColumnDefinition { SizeType = SizeType.Percent, Width = 45 },
+                new ColumnDefinition { SizeType = SizeType.Percent, Width = 55 },
+                new ColumnDefinition { SizeType = SizeType.Absolute, Width = 136 }
+            });
+            generalRoot.OptionsTableLayoutGroup.RowDefinitions.AddRange(new[]
+            {
+                new RowDefinition { SizeType = SizeType.Percent, Height = 50 },
+                new RowDefinition { SizeType = SizeType.Percent, Height = 50 }
+            });
+            generalRoot.Items.AddRange(new BaseLayoutItem[] { layoutCode, layoutName, layoutSystem, layoutDescription });
+            Item(layoutCode, txbCode, "角色代碼", 0, 0);
+            Item(layoutName, txbName, "角色名稱", 1, 0);
+            Item(layoutSystem, lblSystemRole, "", 2, 0);
+            layoutSystem.ContentVertAlignment = DevExpress.Utils.VertAlignment.Center;
+            Item(layoutDescription, txbDescription, "角色說明", 0, 1);
+            layoutDescription.OptionsTableLayoutItem.ColumnSpan = 3;
+            txbCode.TabIndex = 0;
+            txbName.TabIndex = 1;
+            txbDescription.TabIndex = 2;
 
             ConfigureLayout(matrixLayout, matrixRoot, 1174, 686); matrixLayout.Controls.Add(treeMatrix); matrixRoot.Items.AddRange(new DevExpress.XtraLayout.BaseLayoutItem[] { layoutMatrix }); FullItem(layoutMatrix, treeMatrix, 1154, 666);
             permissionEditor.AllowGrayed = false;
@@ -121,18 +153,11 @@ namespace Winform4System.Forms.SystemManagement
             Controls.Add(layoutControl); Controls.Add(barDockControlLeft); Controls.Add(barDockControlRight); Controls.Add(barDockControlBottom); Controls.Add(barDockControlTop); AutoScaleDimensions = new System.Drawing.SizeF(7F, 14F); AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font; ClientSize = new System.Drawing.Size(1100, 640); MinimumSize = new System.Drawing.Size(960, 560); StartPosition = System.Windows.Forms.FormStartPosition.CenterParent; Text = "角色與權限"; IconOptions.Icon = Winform4System.Properties.Resources.AppIcon;
             Root.Size = new System.Drawing.Size(1100, 591);
             generalLayout.Dock = System.Windows.Forms.DockStyle.None;
-            generalRoot.Size = new System.Drawing.Size(1076, 176);
             layoutGeneral.Name = "layoutGeneral"; layoutGeneral.Control = generalLayout; layoutGeneral.TextVisible = false;
-            layoutGeneral.Location = new System.Drawing.Point(0, 0); layoutGeneral.Size = new System.Drawing.Size(1080, 180);
+            layoutGeneral.Location = new System.Drawing.Point(0, 0); layoutGeneral.Size = new System.Drawing.Size(1080, 96);
             layoutGeneral.SizeConstraintsType = DevExpress.XtraLayout.SizeConstraintsType.Custom;
-            layoutGeneral.MinSize = new System.Drawing.Size(200, 180); layoutGeneral.MaxSize = new System.Drawing.Size(0, 180);
-            layoutTabs.Location = new System.Drawing.Point(0, 180); layoutTabs.Size = new System.Drawing.Size(1080, 391);
-            layoutCode.Location = new System.Drawing.Point(0, 0); layoutCode.Size = new System.Drawing.Size(528, 36); txbCode.TabIndex = 0;
-            layoutName.Location = new System.Drawing.Point(528, 0); layoutName.Size = new System.Drawing.Size(528, 36); txbName.TabIndex = 1;
-            layoutSystem.Location = new System.Drawing.Point(0, 36); layoutSystem.Size = new System.Drawing.Size(1056, 28);
-            layoutDescription.Location = new System.Drawing.Point(0, 64); layoutDescription.Size = new System.Drawing.Size(1056, 84); memoDescription.TabIndex = 2;
-            layoutDescription.SizeConstraintsType = DevExpress.XtraLayout.SizeConstraintsType.Custom;
-            layoutDescription.MinSize = new System.Drawing.Size(200, 72); layoutDescription.MaxSize = new System.Drawing.Size(0, 84);
+            layoutGeneral.MinSize = new System.Drawing.Size(200, 96); layoutGeneral.MaxSize = new System.Drawing.Size(0, 96);
+            layoutTabs.Location = new System.Drawing.Point(0, 96); layoutTabs.Size = new System.Drawing.Size(1080, 475);
             generalLayout.TabIndex = 0; tabControl.TabIndex = 1;
             EndInitialize();
         }
@@ -146,7 +171,7 @@ namespace Winform4System.Forms.SystemManagement
             ((System.ComponentModel.ISupportInitialize)treeMatrix).BeginInit();
             ((System.ComponentModel.ISupportInitialize)permissionEditor).BeginInit();
             ((System.ComponentModel.ISupportInitialize)unavailablePermissionEditor).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)txbCode.Properties).BeginInit(); ((System.ComponentModel.ISupportInitialize)txbName.Properties).BeginInit(); ((System.ComponentModel.ISupportInitialize)memoDescription.Properties).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridGroups).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridViewGroups).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridUsers).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridViewUsers).BeginInit(); SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)txbCode.Properties).BeginInit(); ((System.ComponentModel.ISupportInitialize)txbName.Properties).BeginInit(); ((System.ComponentModel.ISupportInitialize)txbDescription.Properties).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridGroups).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridViewGroups).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridUsers).BeginInit(); ((System.ComponentModel.ISupportInitialize)gridViewUsers).BeginInit(); SuspendLayout();
         }
 
         private void EndInitialize()
@@ -158,7 +183,7 @@ namespace Winform4System.Forms.SystemManagement
             ((System.ComponentModel.ISupportInitialize)permissionEditor).EndInit();
             ((System.ComponentModel.ISupportInitialize)unavailablePermissionEditor).EndInit();
             ((System.ComponentModel.ISupportInitialize)treeMatrix).EndInit();
-            ((System.ComponentModel.ISupportInitialize)txbCode.Properties).EndInit(); ((System.ComponentModel.ISupportInitialize)txbName.Properties).EndInit(); ((System.ComponentModel.ISupportInitialize)memoDescription.Properties).EndInit(); ((System.ComponentModel.ISupportInitialize)gridGroups).EndInit(); ((System.ComponentModel.ISupportInitialize)gridViewGroups).EndInit(); ((System.ComponentModel.ISupportInitialize)gridUsers).EndInit(); ((System.ComponentModel.ISupportInitialize)gridViewUsers).EndInit(); ResumeLayout(false); PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)txbCode.Properties).EndInit(); ((System.ComponentModel.ISupportInitialize)txbName.Properties).EndInit(); ((System.ComponentModel.ISupportInitialize)txbDescription.Properties).EndInit(); ((System.ComponentModel.ISupportInitialize)gridGroups).EndInit(); ((System.ComponentModel.ISupportInitialize)gridViewGroups).EndInit(); ((System.ComponentModel.ISupportInitialize)gridUsers).EndInit(); ((System.ComponentModel.ISupportInitialize)gridViewUsers).EndInit(); ResumeLayout(false); PerformLayout();
         }
 
         private static void ConfigureTab(DevExpress.XtraTab.XtraTabPage page, System.Windows.Forms.Control content, string caption, int width, int height) { page.Controls.Add(content); page.Text = caption; page.Size = new System.Drawing.Size(width, height); }
@@ -179,6 +204,18 @@ namespace Winform4System.Forms.SystemManagement
             column.OptionsColumn.AllowEdit = editor != null;
         }
         private static void Column(DevExpress.XtraGrid.Columns.GridColumn column, string field, string caption, int width, int index) { column.FieldName = field; column.Caption = caption; column.Width = width; column.Visible = true; column.VisibleIndex = index; }
-        private static void Item(DevExpress.XtraLayout.LayoutControlItem item, System.Windows.Forms.Control control, string text, int x, int y, int width, int height) { item.Control = control; item.Text = text; item.Location = new System.Drawing.Point(x, y); item.Size = new System.Drawing.Size(width, height); item.AppearanceItemCaption.Font = new System.Drawing.Font("Microsoft JhengHei UI", 14.25F); item.AppearanceItemCaption.ForeColor = System.Drawing.Color.Black; item.AppearanceItemCaption.Options.UseFont = true; item.AppearanceItemCaption.Options.UseForeColor = true; item.TextSize = new System.Drawing.Size(115, 24); if (string.IsNullOrEmpty(text)) item.TextVisible = false; }
+        private static void Item(LayoutControlItem item, Control control, string text, int column, int row)
+        {
+            item.Control = control;
+            item.Text = text;
+            item.TextVisible = !string.IsNullOrEmpty(text);
+            item.OptionsTableLayoutItem.ColumnIndex = column;
+            item.OptionsTableLayoutItem.RowIndex = row;
+            item.AppearanceItemCaption.Font = new System.Drawing.Font("Microsoft JhengHei UI", 14.25F);
+            item.AppearanceItemCaption.ForeColor = System.Drawing.Color.Black;
+            item.AppearanceItemCaption.Options.UseFont = true;
+            item.AppearanceItemCaption.Options.UseForeColor = true;
+            item.TextSize = new System.Drawing.Size(115, 24);
+        }
     }
 }

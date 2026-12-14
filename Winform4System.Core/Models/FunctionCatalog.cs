@@ -25,7 +25,7 @@ namespace Winform4System.Core.Models
             new FunctionTarget("SparePartForm", "機邊庫模組", null, "ASSET.SPARE_PART.VIEW", "Equipment"),
             new FunctionTarget("SystemSettingsForm", "系統管理模組", null, "SYSTEM.SETTINGS.VIEW", "Department"),
             new FunctionTarget("SparePartMaterialView", "機邊庫／備品資料", "SparePartForm", "ASSET.SPARE_PART.VIEW", "View"),
-            new FunctionTarget("SparePartAreaView", "機邊庫／區域管理", "SparePartForm", "ASSET.SPARE_PART.VIEW", "View"),
+            new FunctionTarget("SparePartAreaView", "機邊庫／區域管理", "SparePartForm", "ASSET.SPARE_PART.VIEW", "LocationPin"),
             new FunctionTarget("SparePartMachineView", "機邊庫／設備管理", "SparePartForm", "ASSET.SPARE_PART.VIEW", "Equipment"),
             new FunctionTarget("SparePartTransactionView", "機邊庫／進出庫管理", "SparePartForm", "ASSET.SPARE_PART.VIEW", "Transfer"),
             new FunctionTarget("SparePartRecheckView", "機邊庫／複盤作業", "SparePartForm", "ASSET.SPARE_PART.VIEW", "Refresh"),
@@ -49,6 +49,7 @@ namespace Winform4System.Core.Models
             new Dictionary<string, string>
             {
                 { "View", "檢視" }, { "Equipment", "設備" }, { "Department", "部門" }, { "Transfer", "進出庫" },
+                { "LocationPin", "區域位置" },
                 { "Refresh", "重新整理" }, { "UserTransfer", "人員作業" }, { "SelectionChecked", "核取" },
                 { "Cost", "成本" }, { "Schedule", "排程" }, { "ChangeUser", "人員" }, { "Promote", "階層" },
                 { "AddUserGroup", "權限群組" }, { "Edit", "編輯" }, { "Info", "資訊" }, { "Add", "新增" },

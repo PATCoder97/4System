@@ -46,6 +46,7 @@ namespace Winform4System.Helpers
         public static readonly SvgImage Cost = Load("finance-cost.svg");
         public static readonly SvgImage Promote = Load("hierarchy-promote.svg");
         public static readonly SvgImage GasStation = Load("location-gas-station.svg");
+        public static readonly SvgImage LocationPin = Load("location-pin.svg");
         public static readonly SvgImage Equipment = Load("navigation-equipment.svg");
         public static readonly SvgImage Department = Load("organization-department.svg");
         public static readonly SvgImage Progress = Load("process-progress.svg");
