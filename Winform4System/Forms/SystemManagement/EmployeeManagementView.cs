@@ -15,11 +15,16 @@ namespace Winform4System.Forms.SystemManagement
     {
         private readonly EmployeeManagementService _service = new EmployeeManagementService(new ConnectionStringProvider());
         private readonly AuthenticationPolicyService _policyService = new AuthenticationPolicyService(new ConnectionStringProvider());
+        private readonly EmployeePermissionService _permissionService = new EmployeePermissionService(new ConnectionStringProvider());
         private readonly DXMenuItem _editItem;
         private readonly DXMenuItem _deactivateItem;
         private readonly DXMenuItem _accountStatusItem;
         private readonly DXMenuItem _unlockAccountItem;
         private readonly DXMenuItem _revokeSessionsItem;
+        private readonly DXMenuItem _permissionItem;
+
+        private static bool CanViewEmployees => CurrentAuthorization.HasPermission("SYSTEM.USER.VIEW");
+        private static bool CanManageEmployees => CanViewEmployees && CurrentAuthorization.HasPermission("SYSTEM.USER.ADMIN");
 
         public EmployeeManagementView()
         {
@@ -29,8 +34,15 @@ namespace Winform4System.Forms.SystemManagement
             _accountStatusItem = CreateMenuItem("停用登入帳號", ChangeAccountStatus, SvgIconCatalog.Disabled);
             _unlockAccountItem = CreateMenuItem("解除帳號鎖定", UnlockAccount, SvgIconCatalog.Confirm);
             _revokeSessionsItem = CreateMenuItem("撤銷登入工作階段", RevokeSessions, SvgIconCatalog.Denied);
-            btnAdd.Visibility = CurrentAuthorization.HasPermission("SYSTEM.USER.ADMIN") ? DevExpress.XtraBars.BarItemVisibility.Always : DevExpress.XtraBars.BarItemVisibility.Never;
-            btnSecuritySettings.Visibility = CurrentAuthorization.HasPermission("SYSTEM.USER.ADMIN") ? DevExpress.XtraBars.BarItemVisibility.Always : DevExpress.XtraBars.BarItemVisibility.Never;
+            _permissionItem = CreateMenuItem("設定人員權限", OpenPermission, SvgIconCatalog.AddUserGroup);
+            btnAdd.Visibility = CanManageEmployees ? DevExpress.XtraBars.BarItemVisibility.Always : DevExpress.XtraBars.BarItemVisibility.Never;
+            btnSecuritySettings.Visibility = btnAdd.Visibility;
+            if (!CanViewEmployees)
+            {
+                foreach (var column in new[] { colJobTitleName, colActualJobTitleName, colEmploymentStatus,
+                    colWorkEmail, colWorkPhone, colFailedLoginCount, colLockoutEnd, colLastLogin })
+                    column.Visible = false;
+            }
         }
 
         private static DXMenuItem CreateMenuItem(string caption, EventHandler handler, DevExpress.Utils.Svg.SvgImage image)
@@ -60,11 +72,22 @@ namespace Winform4System.Forms.SystemManagement
 
         private void gridViewEmployees_PopupMenuShowing(object sender, DevExpress.XtraGrid.Views.Grid.PopupMenuShowingEventArgs e)
         {
-            if (e.Menu == null || e.MenuType != DevExpress.XtraGrid.Views.Grid.GridMenuType.Row || e.HitInfo.RowHandle < 0 || !CurrentAuthorization.HasPermission("SYSTEM.USER.ADMIN")) return;
+            if (e.Menu == null || e.MenuType != DevExpress.XtraGrid.Views.Grid.GridMenuType.Row || e.HitInfo.RowHandle < 0) return;
             gridViewEmployees.FocusedRowHandle = e.HitInfo.RowHandle;
+            EmployeeListItem selected = GetSelected();
+            if (selected?.HasAccount == true && selected.EmployeeProfileId.HasValue
+                && CurrentAuthorization.HasPermission("SYSTEM.USER.PERMISSION.VIEW"))
+            {
+                _permissionItem.Caption = CurrentAuthorization.HasPermission("SYSTEM.USER.PERMISSION.ADMIN")
+                    ? "設定人員權限" : "檢視人員權限";
+                _permissionItem.BeginGroup = e.Menu.Items.Count > 0;
+                e.Menu.Items.Add(_permissionItem);
+            }
+
+            if (!CanManageEmployees)
+                return;
             _editItem.BeginGroup = e.Menu.Items.Count > 0;
             _deactivateItem.BeginGroup = true;
-            EmployeeListItem selected = GetSelected();
             _editItem.Caption = selected?.EmployeeProfileId.HasValue == true ? "編輯人員" : "補建人員資料";
             _deactivateItem.Enabled = selected?.EmployeeProfileId.HasValue == true && selected.EmploymentStatus != 0;
             _accountStatusItem.BeginGroup = true;
@@ -83,6 +106,25 @@ namespace Winform4System.Forms.SystemManagement
 
         private EmployeeListItem GetSelected() => gridViewEmployees.GetFocusedRow() as EmployeeListItem;
         private void EditSelected(object sender, EventArgs e) { var item = GetSelected(); if (item != null) OpenEditor(item); }
+
+        private void OpenPermission(object sender, EventArgs e)
+        {
+            var item = GetSelected();
+            if (item?.HasAccount != true || !item.EmployeeProfileId.HasValue)
+                return;
+
+            try
+            {
+                using (var form = new EmployeePermissionForm(item, _permissionService.GetDetail(item.UserId)))
+                {
+                    if (form.ShowDialog(FindForm()) != DialogResult.OK)
+                        return;
+                    _permissionService.SaveGroups(item.UserId, form.SelectedGroupIds, form.OriginalGroupIds);
+                }
+                XtraMessageBox.Show("人員權限已更新。重新登入後將套用新權限。", "儲存成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) { ShowError(ex.Message, "載入或儲存人員權限失敗"); }
+        }
 
         private void OpenEditor(EmployeeListItem item)
         {
@@ -136,7 +178,7 @@ namespace Winform4System.Forms.SystemManagement
         {
             try
             {
-                gridEmployees.DataSource = _service.GetEmployees().ToList();
+                gridEmployees.DataSource = (CanViewEmployees ? _service.GetEmployees() : _permissionService.GetEmployees()).ToList();
                 if (!string.IsNullOrWhiteSpace(selectedUserId))
                 {
                     int handle = gridViewEmployees.LocateByValue("UserId", selectedUserId);

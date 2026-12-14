@@ -79,7 +79,7 @@ flowchart TD
     E -- Rồi --> G{Đã có nhóm bảo mật phù hợp?}
     F --> G
     G -- Chưa --> H[系統管理 → 安全性群組管理<br/>Tạo nhóm và gán vai trò]
-    G -- Rồi --> I[系統管理 → 人員權限]
+    G -- Rồi --> I[系統管理 → 使用者管理]
     H --> I
     I --> J[Chọn nhân viên → menu chuột phải<br/>設定人員權限]
     J --> K[Chọn một hoặc nhiều nhóm bảo mật]
@@ -149,7 +149,7 @@ Một nhóm có thể nhận nhiều vai trò. Một vai trò cũng có thể đ
 Đi tới:
 
 ```text
-系統管理 → 人員權限
+系統管理 → 使用者管理
 ```
 
 Thao tác:
@@ -299,7 +299,7 @@ Không sửa trực tiếp các bảng phân quyền để xử lý sự cố. T
 
 | Nhu cầu | Giao diện | Permission quản trị cần có | Business Service |
 |---|---|---|---|
-| Xem/gán nhóm cho nhân viên | `人員權限` | `SYSTEM.USER.PERMISSION.VIEW/ADMIN` | `EmployeePermissionService` |
+| Xem/gán nhóm cho nhân viên | `使用者管理 → 人員權限` | `SYSTEM.USER.PERMISSION.VIEW/ADMIN` | `EmployeePermissionService` |
 | Tạo nhóm và gán vai trò | `安全性群組管理` | `SYSTEM.GROUP.VIEW/ADMIN` | `SecurityGroupManagementService` |
 | Tạo vai trò và gán permission | `角色與權限管理` | `SYSTEM.ROLE.VIEW/ADMIN` | `RolePermissionManagementService` |
 | Sửa metadata/card chức năng | `功能卡管理` | `SYSTEM.FUNCTION.VIEW/ADMIN` | `ApplicationFunctionService` |

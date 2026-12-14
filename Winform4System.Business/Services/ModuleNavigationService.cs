@@ -71,15 +71,24 @@ namespace Winform4System.Business.Services
                     result.Add(child);
                     foreach (var item in children) result.Add(item);
                 }
-                else if (CurrentAuthorization.HasPermission(child.FunctionCode + ".VIEW")
-                    && FunctionCatalog.Find(child.NavigationTarget) != null
-                    && !FunctionCatalog.Find(child.NavigationTarget).IsModule
-                    && CurrentAuthorization.HasPermission(FunctionCatalog.Find(FunctionCatalog.Find(child.NavigationTarget).Host).RequiredPermission)
-                    && CurrentAuthorization.HasPermission(FunctionCatalog.Find(child.NavigationTarget).RequiredPermission))
+                else if (CanViewChild(child))
                 {
                     result.Add(child);
                 }
             }
+        }
+
+        private static bool CanViewChild(ApplicationFunction child)
+        {
+            var target = FunctionCatalog.Find(child.NavigationTarget);
+            if (target == null || target.IsModule
+                || !CurrentAuthorization.HasPermission(FunctionCatalog.Find(target.Host).RequiredPermission))
+                return false;
+
+            return (CurrentAuthorization.HasPermission(child.FunctionCode + ".VIEW")
+                    && CurrentAuthorization.HasPermission(target.RequiredPermission))
+                || (child.FunctionCode == "SYSTEM.USER" && target.Key == "EmployeeManagementView"
+                    && CurrentAuthorization.HasPermission("SYSTEM.USER.PERMISSION.VIEW"));
         }
 
         public void DemandFunction(string moduleCode, string functionCode)

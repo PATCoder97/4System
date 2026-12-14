@@ -24,7 +24,7 @@ namespace Winform4System.Business.Services
                         join employee in context.EmployeeProfiles.AsNoTracking() on account.EmployeeProfileId equals employee.EmployeeProfileId
                         join department in context.Departments.AsNoTracking() on employee.DepartmentId equals department.DepartmentId
                         orderby employee.EmployeeCode
-                        select new EmployeeListItem { EmployeeProfileId = employee.EmployeeProfileId, UserId = account.UserId, DisplayNameTW = employee.DisplayNameTW, DisplayNameVN = employee.DisplayNameVN, DepartmentName = department.DepartmentName, IsAccountActive = account.IsActive }).ToList();
+                        select new EmployeeListItem { EmployeeProfileId = employee.EmployeeProfileId, UserId = account.UserId, DisplayNameTW = employee.DisplayNameTW, DisplayNameVN = employee.DisplayNameVN, DepartmentName = department.DepartmentName, HasAccount = true, IsAccountActive = account.IsActive }).ToList();
             }
         }
 

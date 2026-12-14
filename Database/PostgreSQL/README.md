@@ -22,6 +22,8 @@ Chạy `009_share_spare_part_areas.sql` sau `008_spare_part_areas.sql` để dù
 
 `Database/Tools/AssignTestOpeningStockAreas.sql` chạy sau migration 009. Script gắn bốn sheet đã nhập vào danh mục khu của bộ phận 4000 và phân bổ tồn vào 課庫 trên `winform4system_test`. Script đối chiếu đủ 53 mã, lượng tồn và diễn giải nhập đầu kỳ trước khi cập nhật.
 
+Chạy `010_consolidate_employee_permissions.sql` để đưa thao tác **設定人員權限** về menu chuột phải trong **使用者管理** và ẩn mục điều hướng **人員權限** riêng. Quyền xem và quyền gán nhóm vẫn dùng `SYSTEM.USER.PERMISSION.VIEW` và `SYSTEM.USER.PERMISSION.ADMIN`.
+
 ## Thêm chức năng thủ công
 
 Trong 功能卡管理, tài khoản có `SYSTEM.FUNCTION.ADMIN` dùng nút **新增功能**. Chọn nhóm cha, nhập mã kỹ thuật duy nhất và tên zh-Hant, chọn màn hình đích hoặc để trống để tạo nhóm. Mã được chuẩn hóa chữ hoa và không thay đổi sau khi tạo.

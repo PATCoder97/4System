@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using Winform4System.Business.Services;
+using Winform4System.Core.Security;
 
 namespace Winform4System.Forms.SystemManagement
 {
@@ -14,6 +15,13 @@ namespace Winform4System.Forms.SystemManagement
         public EmployeePermissionForm(EmployeeListItem employee, EmployeePermissionDetail detail)
         {
             InitializeComponent();
+            bool canEdit = CurrentAuthorization.HasPermission("SYSTEM.USER.PERMISSION.ADMIN");
+            checkedGroups.Enabled = canEdit;
+            if (!canEdit)
+            {
+                btnSave.Visibility = DevExpress.XtraBars.BarItemVisibility.Never;
+                btnCancel.Caption = "關閉";
+            }
             Text = "人員權限 - " + (!string.IsNullOrWhiteSpace(employee.DisplayNameTW) ? employee.DisplayNameTW : employee.DisplayNameVN) + " (" + employee.UserId + ")";
             checkedGroups.DataSource = detail.Groups.ToList(); checkedGroups.DisplayMember = "GroupName"; checkedGroups.ValueMember = "GroupId";
             for (int index = 0; index < detail.Groups.Count; index++) checkedGroups.SetItemChecked(index, detail.Groups[index].IsAssigned);
